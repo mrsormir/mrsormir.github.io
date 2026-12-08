@@ -1,0 +1,2867 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>🐀 Rat City v17</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { overflow: hidden; font-family: 'Segoe UI', system-ui, sans-serif; background: #0a0e1a; color: #fff; user-select: none; -webkit-user-select: none; }
+  #menu { position: fixed; inset: 0; z-index: 100; background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%); display: flex; flex-direction: column; align-items: center; justify-content: center; transition: opacity 0.4s; overflow-y: auto; padding: 30px 0; }
+  #menu.hidden { opacity: 0; pointer-events: none; }
+  #menu::before { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 20% 30%, rgba(255,209,102,0.15) 0%, transparent 50%), radial-gradient(circle at 80% 70%, rgba(144,224,239,0.15) 0%, transparent 50%); }
+  #menu h1 { font-size: 56px; color: #ffd166; text-shadow: 0 0 30px rgba(255,209,102,0.5); margin-bottom: 10px; z-index: 1; animation: float 3s ease-in-out infinite; }
+  @keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-10px)} }
+  #menu .subtitle { color: #90e0ef; font-size: 15px; margin-bottom: 20px; z-index: 1; }
+  #menu .menu-buttons { display: flex; flex-direction: column; gap: 10px; z-index: 1; width: 380px; }
+  .menu-btn { padding: 14px 25px; font-size: 16px; font-weight: bold; border: 2px solid #ffd166; border-radius: 12px; background: rgba(255,209,102,0.1); color: #ffd166; cursor: pointer; transition: 0.25s; letter-spacing: 1px; text-align: left; }
+  .menu-btn:hover { background: #ffd166; color: #1a1a2e; transform: scale(1.03); }
+  .menu-btn:disabled { opacity: 0.3; cursor: not-allowed; border-color: #666; color: #666; }
+  .menu-btn:disabled:hover { background: transparent; transform: none; }
+  .menu-btn .desc { font-size: 11px; font-weight: normal; opacity: 0.8; display: block; margin-top: 3px; }
+  .menu-btn.rat-mode { border-color: #90e0ef; color: #90e0ef; background: rgba(144,224,239,0.08); }
+  .menu-btn.rat-mode:hover { background: #90e0ef; color: #0a0e1a; }
+  .menu-btn.survival { border-color: #ff6b9d; color: #ff6b9d; background: rgba(255,107,157,0.08); }
+  .menu-btn.survival:hover { background: #ff6b9d; color: #0a0e1a; }
+  .menu-section { color: #90e0ef; font-size: 11px; text-transform: uppercase; letter-spacing: 2px; margin-top: 8px; margin-bottom: 2px; text-align: center; opacity: 0.7; }
+  #game { display: none; }
+  #game.active { display: block; }
+  #ui { position: absolute; top: 10px; left: 10px; background: rgba(10,14,26,0.88); backdrop-filter: blur(12px); padding: 14px; border-radius: 14px; width: 300px; max-height: calc(100vh - 20px); overflow-y: auto; border: 1px solid rgba(255,209,102,0.3); }
+  #ui::-webkit-scrollbar { width: 6px; }
+  #ui::-webkit-scrollbar-thumb { background: #ffd166; border-radius: 3px; }
+  #ui h2 { font-size: 16px; color: #ffd166; margin-bottom: 8px; }
+  #ui h3 { margin: 10px 0 5px; font-size: 10px; color: #90e0ef; text-transform: uppercase; letter-spacing: 1.5px; }
+  .btn { display: flex; justify-content: space-between; align-items: center; width: 100%; margin: 3px 0; padding: 7px 9px; border: none; border-radius: 8px; cursor: pointer; background: linear-gradient(135deg, #2d6a4f, #1b4332); color: #fff; font-size: 11.5px; transition: 0.15s; text-align: left; }
+  .btn:hover:not(:disabled) { background: linear-gradient(135deg, #40916c, #2d6a4f); transform: translateX(3px); }
+  .btn.active { background: linear-gradient(135deg, #ffd166, #f4a261); color: #000; font-weight: bold; }
+  .btn .cost { color: #ffd166; font-size: 11px; }
+  .btn.active .cost { color: #8b0000; }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn.special { background: linear-gradient(135deg, #1976d2, #0d47a1); }
+  .btn.infra { background: linear-gradient(135deg, #b8860b, #8b6508); }
+  .btn.factory { background: linear-gradient(135deg, #6d4c41, #4e342e); }
+  .btn.mega { background: linear-gradient(135deg, #ff6b35, #f7931e); font-weight: bold; }
+  .btn.rainbow { background: linear-gradient(135deg, #ff6b9d, #ffd166, #51cf66, #4dabf7, #da77f2); color: #000; font-weight: bold; }
+  .btn.color { background: linear-gradient(135deg, #ff3b30, #ff9500); }
+  .btn.road { background: linear-gradient(135deg, #424242, #212121); }
+  .btn.rescue { background: linear-gradient(135deg, #e53935, #b71c1c); }
+  .btn.play { background: linear-gradient(135deg, #7b1fa2, #4a148c); }
+  #topbar { position: absolute; top: 10px; right: 10px; display: flex; gap: 8px; align-items: center; }
+  #topbar button { background: rgba(10,14,26,0.88); backdrop-filter: blur(10px); border: 1px solid rgba(255,209,102,0.3); border-radius: 10px; padding: 9px 14px; color: #ffd166; font-weight: bold; cursor: pointer; font-size: 16px; transition: 0.2s; }
+  #topbar button:hover { background: #ffd166; color: #000; }
+  #rightStats { position: absolute; top: 65px; right: 10px; background: rgba(10,14,26,0.88); backdrop-filter: blur(12px); padding: 12px 16px; border-radius: 12px; border: 1px solid rgba(255,209,102,0.3); font-size: 13px; line-height: 1.9; min-width: 180px; }
+  #rightStats .row { display: flex; justify-content: space-between; align-items: center; gap: 15px; }
+  #rightStats .row .label { color: #90e0ef; }
+  #rightStats .row .val { color: #ffd166; font-weight: bold; font-size: 14px; }
+  #settingsPanel { position: absolute; top: 60px; right: 10px; background: rgba(10,14,26,0.97); backdrop-filter: blur(14px); padding: 16px; border-radius: 12px; width: 300px; border: 1px solid rgba(255,209,102,0.5); display: none; max-height: calc(100vh - 80px); overflow-y: auto; }
+  #settingsPanel.show { display: block; }
+  #settingsPanel h3 { color: #ffd166; font-size: 14px; margin-bottom: 10px; }
+  #settingsPanel h4 { color: #90e0ef; font-size: 11px; text-transform: uppercase; letter-spacing: 1.2px; margin-top: 14px; margin-bottom: 6px; }
+  #settingsPanel label { display: flex; justify-content: space-between; font-size: 12px; color: #ccc; margin-bottom: 4px; margin-top: 8px; }
+  #settingsPanel label .val { color: #ffd166; font-weight: bold; }
+  #settingsPanel input[type=range] { width: 100%; accent-color: #ffd166; }
+  .graphics-btns { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
+  .graphics-btns button { flex: 1; min-width: 55px; padding: 8px 4px; font-size: 11px; font-weight: bold; border: 2px solid #444; border-radius: 8px; background: #222; color: #999; cursor: pointer; transition: 0.2s; }
+  .graphics-btns button:hover { border-color: #ffd166; color: #ffd166; }
+  .graphics-btns button.active { border-color: #ffd166; background: rgba(255,209,102,0.15); color: #ffd166; }
+  #timeIndicator { position: absolute; bottom: 20px; left: 20px; background: rgba(10,14,26,0.88); backdrop-filter: blur(10px); border: 1px solid rgba(255,209,102,0.3); border-radius: 12px; padding: 10px 16px; font-size: 14px; display: flex; gap: 12px; align-items: center; }
+  #timeIndicator .icon { font-size: 24px; }
+  #timeIndicator .text { color: #90e0ef; }
+  #timeIndicator .text b { color: #ffd166; }
+  #zoom { position: absolute; bottom: 230px; right: 20px; display: flex; flex-direction: column; gap: 8px; }
+  #zoom button { width: 50px; height: 50px; border-radius: 50%; border: none; background: rgba(255,209,102,0.9); font-size: 24px; cursor: pointer; font-weight: bold; transition: 0.15s; color: #1a1a2e; }
+  #zoom button:hover { background: #ffd166; transform: scale(1.1); }
+  #toast { position: absolute; top: 20px; left: 50%; transform: translateX(-50%); background: rgba(10,14,26,0.95); color: #ffd166; padding: 12px 25px; border-radius: 20px; font-size: 14px; opacity: 0; transition: opacity 0.3s; pointer-events: none; font-weight: bold; border: 1px solid rgba(255,209,102,0.4); white-space: nowrap; z-index: 50; }
+  #toast.show { opacity: 1; }
+  #hint { position: absolute; bottom: 15px; left: 50%; transform: translateX(-50%); color: rgba(255,255,255,0.7); font-size: 12px; background: rgba(10,14,26,0.7); padding: 6px 18px; border-radius: 20px; white-space: nowrap; }
+  #ratModeUI { position: absolute; top: 10px; left: 10px; background: rgba(10,14,26,0.92); backdrop-filter: blur(14px); padding: 14px; border-radius: 14px; width: 300px; border: 1px solid rgba(144,224,239,0.5); display: none; max-height: calc(100vh - 20px); overflow-y: auto; }
+  #ratModeUI.show { display: block; }
+  #ratModeUI h2 { font-size: 15px; color: #90e0ef; margin-bottom: 8px; display: flex; justify-content: space-between; }
+  #ratModeUI h2 .day-badge { font-size: 11px; background: rgba(255,209,102,0.2); color: #ffd166; padding: 2px 8px; border-radius: 6px; }
+  #ratModeUI h3 { margin: 10px 0 5px; font-size: 10px; color: #ffd166; text-transform: uppercase; letter-spacing: 1.5px; }
+  #ratModeUI .stat { margin-bottom: 5px; font-size: 11px; }
+  #ratModeUI .stat .label { color: #ccc; display: flex; justify-content: space-between; margin-bottom: 2px; }
+  #ratModeUI .stat .bar { height: 8px; background: #222; border-radius: 4px; overflow: hidden; }
+  #ratModeUI .stat .fill { height: 100%; transition: width 0.3s; border-radius: 4px; }
+  #ratModeUI .info { background: rgba(255,255,255,0.05); padding: 8px; border-radius: 8px; margin-bottom: 8px; font-size: 11.5px; line-height: 1.6; }
+  #ratModeUI .info b { color: #ffd166; }
+  #ratModeUI .actionBtn { display: block; width: 100%; margin: 4px 0; padding: 8px 12px; border: none; border-radius: 8px; cursor: pointer; background: linear-gradient(135deg, #1976d2, #0d47a1); color: #fff; font-size: 12px; font-weight: bold; transition: 0.15s; text-align: left; }
+  #ratModeUI .actionBtn:hover:not(:disabled) { background: linear-gradient(135deg, #42a5f5, #1976d2); transform: translateX(3px); }
+  #ratModeUI .actionBtn:disabled { opacity: 0.35; cursor: not-allowed; }
+  #ratModeUI .actionBtn.job { background: linear-gradient(135deg, #43a047, #1b5e20); }
+  #ratModeUI .actionBtn.rest { background: linear-gradient(135deg, #7e57c2, #4527a0); }
+  #ratModeUI .actionBtn.eat { background: linear-gradient(135deg, #ff9800, #e65100); }
+  #ratModeUI .actionBtn.danger { background: linear-gradient(135deg, #e53935, #b71c1c); }
+  #ratModeUI .actionBtn.buy { background: linear-gradient(135deg, #ffd166, #f4a261); color: #000; }
+  #ratClock { position: absolute; bottom: 20px; left: 20px; background: rgba(10,14,26,0.92); backdrop-filter: blur(10px); border: 1px solid rgba(144,224,239,0.5); border-radius: 12px; padding: 10px 16px; font-size: 13px; display: none; line-height: 1.5; }
+  #ratClock.show { display: block; }
+  #ratClock .time { color: #ffd166; font-weight: bold; font-size: 17px; }
+  #ratClock .day { color: #90e0ef; font-size: 11px; }
+  #joystick { position: absolute; bottom: 20px; right: 20px; width: 150px; height: 150px; background: rgba(10,14,26,0.6); backdrop-filter: blur(10px); border: 3px solid rgba(144,224,239,0.7); border-radius: 50%; display: none; z-index: 40; touch-action: none; }
+  #joystick.show { display: block; }
+  #joystickStick { position: absolute; top: 50%; left: 50%; width: 65px; height: 65px; margin: -32.5px 0 0 -32.5px; background: radial-gradient(circle, rgba(144,224,239,1), rgba(144,224,239,0.7)); border: 3px solid rgba(255,255,255,0.9); border-radius: 50%; pointer-events: none; }
+  #actionButtonsContainer { position: absolute; bottom: 30px; right: 195px; display: none; flex-direction: column; gap: 8px; z-index: 40; }
+  #actionButtonsContainer.show { display: flex; }
+  .actionMainBtn { width: 65px; height: 65px; border-radius: 50%; border: 3px solid #fff; color: #1a1a2e; font-size: 22px; font-weight: bold; cursor: pointer; box-shadow: 0 0 20px rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; transition: transform 0.1s; }
+  .actionMainBtn.talk { background: radial-gradient(circle, #90e0ef, #48b0c0); }
+  .actionMainBtn.work { background: radial-gradient(circle, #ffd166, #f4a261); }
+  .actionMainBtn.car { background: radial-gradient(circle, #51cf66, #2b8a3e); }
+  .actionMainBtn.jump { background: radial-gradient(circle, #ff6b9d, #c9184a); color: #fff; }
+  .actionMainBtn.stand { background: radial-gradient(circle, #9c27b0, #6a1b9a); color: #fff; }
+  .actionMainBtn.horn { background: radial-gradient(circle, #ff9800, #e65100); color: #fff; }
+  .actionMainBtn:active { transform: scale(0.9); }
+  .actionMainBtn:disabled { opacity: 0.3; cursor: not-allowed; }
+  #interactHint { position: absolute; bottom: 240px; right: 195px; background: rgba(10,14,26,0.9); color: #90e0ef; padding: 6px 12px; border-radius: 8px; font-size: 11px; display: none; z-index: 41; white-space: nowrap; border: 1px solid rgba(144,224,239,0.4); }
+  #interactHint.show { display: block; }
+  #shopBtn { position: absolute; bottom: 280px; right: 55px; width: 55px; height: 55px; border-radius: 50%; background: radial-gradient(circle, #1976d2, #0d47a1); border: 3px solid #fff; color: #fff; font-size: 22px; cursor: pointer; display: none; z-index: 40; }
+  #shopBtn.show { display: flex; align-items: center; justify-content: center; }
+  #nearestLabel { position: absolute; top: 45%; left: 50%; transform: translate(-50%, -50%); color: #ffd166; background: rgba(10,14,26,0.85); padding: 4px 12px; border-radius: 8px; font-size: 12px; display: none; pointer-events: none; border: 1px solid rgba(255,209,102,0.5); z-index: 30; }
+  #nearestLabel.show { display: block; }
+  #homeArrow { position: absolute; width: 60px; height: 60px; display: none; z-index: 35; pointer-events: none; }
+  #homeArrow.show { display: block; }
+  #homeArrow svg { width: 100%; height: 100%; filter: drop-shadow(0 0 10px rgba(255,209,102,0.8)); }
+  #deliveryArrow { position: absolute; width: 70px; height: 70px; display: none; z-index: 36; pointer-events: none; }
+  #deliveryArrow.show { display: block; }
+  #deliveryArrow svg { width: 100%; height: 100%; filter: drop-shadow(0 0 12px rgba(81,207,102,0.9)); }
+  #jobTaskPanel { position: absolute; top: 80px; left: 50%; transform: translateX(-50%); background: linear-gradient(135deg, rgba(10,14,26,0.97), rgba(67,160,71,0.4)); border: 2px solid #43a047; border-radius: 14px; padding: 12px 22px; z-index: 45; display: none; min-width: 400px; text-align: center; }
+  #jobTaskPanel.show { display: block; }
+  #jobTaskPanel .taskTitle { color: #ffd166; font-size: 12px; text-transform: uppercase; letter-spacing: 2px; margin-bottom: 6px; font-weight: bold; }
+  #jobTaskPanel .taskText { color: #fff; font-size: 15px; margin-bottom: 6px; }
+  #jobTaskPanel .taskProgress { color: #51cf66; font-size: 13px; font-weight: bold; }
+  #deliveryTarget { position: absolute; width: 80px; height: 80px; border: 3px dashed #51cf66; border-radius: 50%; background: radial-gradient(circle, rgba(81,207,102,0.3), transparent); display: none; transform: translate(-50%, -50%); z-index: 34; }
+  #deliveryTarget.show { display: block; animation: pulse 1s infinite; }
+  @keyframes pulse { 0%,100% { transform: translate(-50%, -50%) scale(1); opacity: 0.7; } 50% { transform: translate(-50%, -50%) scale(1.15); opacity: 1; } }
+  #exitCarBtn { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); padding: 10px 20px; background: linear-gradient(135deg, #e53935, #b71c1c); border: 2px solid #fff; border-radius: 10px; color: #fff; font-size: 13px; font-weight: bold; cursor: pointer; display: none; z-index: 50; }
+  #exitCarBtn.show { display: block; }
+  #emergencyBar { position: absolute; bottom: 80px; left: 50%; transform: translateX(-50%); display: none; gap: 10px; z-index: 50; }
+  #emergencyBar.show { display: flex; }
+  #emergencyBar button { padding: 12px 20px; border-radius: 12px; border: 2px solid #fff; font-weight: bold; cursor: pointer; font-size: 14px; color: #fff; }
+  #emergencyBar .fireBtn { background: linear-gradient(135deg, #e53935, #b71c1c); }
+  #emergencyBar .policeBtn { background: linear-gradient(135deg, #1976d2, #0d47a1); }
+  #emergencyBar .medBtn { background: linear-gradient(135deg, #43a047, #1b5e20); }
+  #levelUpNotif { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%) scale(0.5); background: linear-gradient(135deg, #ffd166, #f4a261); color: #000; padding: 30px 50px; border-radius: 20px; font-size: 32px; font-weight: bold; text-align: center; opacity: 0; z-index: 90; pointer-events: none; box-shadow: 0 0 60px rgba(255,209,102,0.9); transition: all 0.5s cubic-bezier(0.68, -0.55, 0.265, 1.55); }
+  #levelUpNotif.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  #levelUpNotif small { font-size: 16px; display: block; margin-top: 10px; }
+  #jobModal, #houseModal, #shopModal, #furnitureModal, #parkingModal, #vehicleModal { position: absolute; inset: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(8px); display: none; align-items: center; justify-content: center; z-index: 65; }
+  #jobModal.show, #houseModal.show, #shopModal.show, #furnitureModal.show, #parkingModal.show, #vehicleModal.show { display: flex; }
+  .modalBox { background: rgba(10,14,26,0.98); border: 2px solid rgba(144,224,239,0.6); border-radius: 16px; padding: 20px; width: 460px; max-height: 80vh; overflow-y: auto; }
+  .modalBox h2 { color: #90e0ef; margin-bottom: 12px; font-size: 19px; }
+  .jobOption { padding: 11px; margin-bottom: 7px; border-radius: 9px; background: rgba(255,255,255,0.05); cursor: pointer; border: 1px solid rgba(255,255,255,0.1); text-align: left; }
+  .jobOption:hover { background: rgba(144,224,239,0.15); }
+  .jobOption .title { color: #ffd166; font-weight: bold; font-size: 13px; margin-bottom: 3px; }
+  .jobOption .desc { color: #ccc; font-size: 11px; }
+  .jobOption .pay { color: #51cf66; font-size: 11px; margin-top: 3px; }
+  .closeBtn { width: 100%; padding: 10px; border-radius: 10px; border: none; background: rgba(255,255,255,0.1); color: #fff; cursor: pointer; margin-top: 10px; font-weight: bold; }
+  .shop-item { padding: 10px; margin-bottom: 6px; border-radius: 8px; background: rgba(255,255,255,0.05); font-size: 12px; display: flex; justify-content: space-between; align-items: center; border: 1px solid rgba(255,255,255,0.1); }
+  .house-card { padding: 12px; margin-bottom: 8px; border-radius: 10px; background: linear-gradient(135deg, rgba(255,255,255,0.05), rgba(255,209,102,0.05)); border: 1px solid rgba(255,255,255,0.1); cursor: pointer; text-align: left; }
+  .house-card:hover { border-color: #ffd166; }
+  .house-card.owned { border-color: #51cf66; }
+  .house-card .title { color: #ffd166; font-weight: bold; font-size: 14px; margin-bottom: 3px; }
+  .house-card .price { color: #51cf66; font-size: 13px; font-weight: bold; margin-bottom: 3px; }
+  .house-card .desc { color: #ccc; font-size: 11px; }
+  .house-card.disabled { opacity: 0.4; cursor: not-allowed; }
+  .furniture-card { padding: 10px; margin-bottom: 6px; border-radius: 8px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); display: flex; justify-content: space-between; align-items: center; }
+  .furniture-card.owned { border-color: #51cf66; }
+  .furniture-card .fname { color: #ffd166; font-weight: bold; font-size: 13px; }
+  .furniture-card button { padding: 8px 14px; border-radius: 8px; border: none; font-weight: bold; cursor: pointer; background: #ffd166; color: #000; }
+  .furniture-card button:disabled { background: #555; color: #999; cursor: not-allowed; }
+  #sleepOverlay { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; z-index: 80; transition: opacity 1s; }
+  #sleepOverlay.show { opacity: 1; }
+  #sleepText { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: #90e0ef; font-size: 32px; font-weight: bold; opacity: 0; z-index: 81; transition: opacity 0.5s; }
+  #sleepText.show { opacity: 1; }
+  #interiorPanel { position: absolute; top: 10px; right: 10px; background: rgba(10,14,26,0.95); border: 2px solid #90e0ef; border-radius: 14px; padding: 14px; display: none; z-index: 45; width: 250px; }
+  #interiorPanel.show { display: block; }
+  #interiorPanel h3 { color: #90e0ef; font-size: 14px; margin-bottom: 10px; }
+  #interiorPanel .furnItem { padding: 8px; margin-bottom: 6px; border-radius: 8px; background: rgba(255,255,255,0.05); font-size: 12px; display: flex; justify-content: space-between; }
+  #interiorPanel .exitBtn { width: 100%; padding: 10px; margin-top: 10px; background: linear-gradient(135deg, #e53935, #b71c1c); color: #fff; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; }
+</style>
+</head>
+<body>
+
+<div id="menu">
+  <h1>🐀 Rat City v17</h1>
+  <div class="subtitle">Уровни · Бассейны · Аэропорт · Фейерверки</div>
+  <div class="menu-buttons">
+    <div class="menu-section">🏗 Строительство</div>
+    <button class="menu-btn" id="btnNewGame">🎮 Новая игра</button>
+    <button class="menu-btn" id="btnSandbox">🏖 Песочница</button>
+    <button class="menu-btn" id="btnContinue" disabled>📂 Продолжить<span class="desc" id="continueInfo">Нет сохранения</span></button>
+    <div class="menu-section">🐀 Жизнь крыски</div>
+    <button class="menu-btn rat-mode" id="btnRatInMyCity" disabled>🏙 Жить в своём городе</button>
+    <button class="menu-btn survival" id="btnRatSurvival">🎲 Выживание</button>
+  </div>
+</div>
+
+<div id="game">
+  <div id="ui">
+    <h2>🐀 Rat City v17</h2>
+    <h3>⭐ Уровень города</h3>
+    <div style="color:#90e0ef;font-size:11px;margin-bottom:5px;">Уровень: <b id="cityLevel" style="color:#ffd166;">1</b> • XP: <span id="cityXP">0</span>/<span id="cityXPNext">100</span></div>
+    <div style="height:8px;background:#222;border-radius:4px;margin-bottom:8px;overflow:hidden;">
+      <div id="xpBar" style="height:100%;width:0%;background:linear-gradient(90deg,#51cf66,#ffd166);transition:width 0.3s;border-radius:4px;"></div>
+    </div>
+    
+    <h3>🛣 Дороги</h3>
+    <button class="btn road" data-type="road"><span>🛣 Дорога</span><span class="cost">5</span></button>
+    <button class="btn road" data-type="sidewalk"><span>🚶 Тротуар</span><span class="cost">3</span></button>
+    <button class="btn road" data-type="parking"><span>🅿️ Парковка</span><span class="cost">30</span></button>
+    <button class="btn road" data-type="car"><span>🚗 Машина</span><span class="cost">50</span></button>
+    <button class="btn road" data-type="truck"><span>🚚 Грузовик</span><span class="cost">120</span></button>
+    <button class="btn mega" data-type="helicopter"><span>🚁 Вертолёт</span><span class="cost">5000</span></button>
+    <button class="btn mega" data-type="airplane"><span>✈️ Самолёт</span><span class="cost">15000</span></button>
+    
+    <h3>🏠 Жильё (по уровням)</h3>
+    <button class="btn" data-type="house"><span>🏠 Домик (ур.1)</span><span class="cost">50</span></button>
+    <button class="btn" data-type="house_pool"><span>🏊 Дом с бассейном (ур.2)</span><span class="cost">400</span></button>
+    <button class="btn" data-type="apartment"><span>🏢 Многоэтажка (ур.2)</span><span class="cost">250</span></button>
+    <button class="btn" data-type="apartment_pool"><span>🏊 Многоэтажка с бассейном (ур.3)</span><span class="cost">700</span></button>
+    <button class="btn" data-type="apartment_lux"><span>💎 Люкс-многоэтажка (ур.4)</span><span class="cost">1500</span></button>
+    <button class="btn" data-type="skyscraper"><span>🏙 Небоскрёб (ур.5)</span><span class="cost">800</span></button>
+    <button class="btn" data-type="skyscraper_pool"><span>🏊 Небоскрёб с бассейном (ур.6)</span><span class="cost">3000</span></button>
+    <button class="btn mega" data-type="ultratower"><span>🌆 Ультра (ур.7)</span><span class="cost">2000</span></button>
+    <button class="btn mega" data-type="megatower"><span>🗼 Мега (ур.8)</span><span class="cost">10000</span></button>
+    <button class="btn mega" data-type="pyramid"><span>🔺 Пирамида (ур.9)</span><span class="cost">25000</span></button>
+    
+    <h3>🏥 Больницы</h3>
+    <button class="btn rescue" data-type="clinic"><span>🩺 Поликлиника</span><span class="cost">200</span></button>
+    <button class="btn rescue" data-type="hospital"><span>🏥 Больница</span><span class="cost">350</span></button>
+    <button class="btn rescue" data-type="hospital_lux"><span>🏨 Люкс-госпиталь</span><span class="cost">1200</span></button>
+    
+    <h3>🚓 Полиция и пожарные</h3>
+    <button class="btn rescue" data-type="police"><span>🚓 Полиция</span><span class="cost">500</span></button>
+    <button class="btn rescue" data-type="fire_station"><span>🚒 Пожарная</span><span class="cost">600</span></button>
+    
+    <h3>🏬 Торговые центры</h3>
+    <button class="btn play" data-type="mall_small"><span>🏪 Мини-ТЦ</span><span class="cost">600</span></button>
+    <button class="btn play" data-type="mall_big"><span>🏬 ТЦ</span><span class="cost">1500</span></button>
+    <button class="btn play" data-type="mall_lux"><span>🏰 Люкс-ТЦ</span><span class="cost">4000</span></button>
+    
+    <h3>🎠 Детские площадки</h3>
+    <button class="btn play" data-type="playground_simple"><span>🎠 Простая</span><span class="cost">100</span></button>
+    <button class="btn play" data-type="playground_swing"><span>🎢 С качелями</span><span class="cost">250</span></button>
+    <button class="btn play" data-type="playground_big"><span>🎡 Большая</span><span class="cost">600</span></button>
+    
+    <h3>🛹 Скейт-парк</h3>
+    <button class="btn play" data-type="skatepark"><span>🛹 Скейт-парк</span><span class="cost">400</span></button>
+    <button class="btn play" data-type="ramp"><span>🛝 Рампа</span><span class="cost">120</span></button>
+    
+    <h3>✈️ Аэропорт и шары</h3>
+    <button class="btn mega" data-type="airport"><span>✈️ Аэропорт (ур.10)</span><span class="cost">20000</span></button>
+    <button class="btn mega" data-type="heliport"><span>🚁 Вертолётная (ур.7)</span><span class="cost">3500</span></button>
+    <button class="btn play" data-type="balloon_station"><span>🎈 Станция шаров (ур.5)</span><span class="cost">1200</span></button>
+    
+    <h3>🎆 Фейерверки</h3>
+    <button class="btn special" data-type="firework_small"><span>🎆 Маленький салют</span><span class="cost">80</span></button>
+    <button class="btn special" data-type="firework_big"><span>🎇 Большой салют</span><span class="cost">250</span></button>
+    <button class="btn rainbow" data-type="firework_rainbow"><span>🌈 Радужный</span><span class="cost">800</span></button>
+    
+    <h3>🏭 Заводы</h3>
+    <button class="btn factory" data-type="sawmill"><span>🪵 Лесопилка</span><span class="cost">350</span></button>
+    <button class="btn factory" data-type="cheesefactory"><span>🧀 Сырозавод</span><span class="cost">500</span></button>
+    <button class="btn factory" data-type="steelmill"><span>⚙️ Сталелитейный</span><span class="cost">900</span></button>
+    <button class="btn factory" data-type="megafactory"><span>🏭 Мега-завод</span><span class="cost">5000</span></button>
+    
+    <h3>🍽 Еда</h3>
+    <button class="btn" data-type="cheese"><span>🧀 Сырная</span><span class="cost">100</span></button>
+    <button class="btn" data-type="market"><span>🏪 Рынок</span><span class="cost">150</span></button>
+    <button class="btn" data-type="bank"><span>🏦 Банк</span><span class="cost">400</span></button>
+    <button class="btn" data-type="lab"><span>🔬 Лаборатория</span><span class="cost">300</span></button>
+    
+    <h3>🌳 Природа</h3>
+    <button class="btn" data-type="pine"><span>🌲 Сосна</span><span class="cost">20</span></button>
+    <button class="btn" data-type="park"><span>🏞 Парк</span><span class="cost">80</span></button>
+    <button class="btn" data-type="fountain"><span>⛲ Фонтан</span><span class="cost">120</span></button>
+    <button class="btn" data-type="school"><span>🎓 Школа</span><span class="cost">200</span></button>
+    
+    <h3>⚙️ Действия</h3>
+    <button class="btn" data-type="delete"><span>❌ Снести</span><span class="cost">+30%</span></button>
+  </div>
+
+  <div id="topbar">
+    <button id="btnSettings">⚙️</button>
+    <button id="btnSave">💾</button>
+    <button id="btnMenu">🏠</button>
+  </div>
+
+  <div id="rightStats">
+    <div class="row"><span class="label">🪙:</span><span class="val" id="coins">500</span></div>
+    <div class="row"><span class="label">🐀:</span><span class="val" id="rats">0</span></div>
+    <div class="row"><span class="label">⭐ Уровень:</span><span class="val" id="levelDisplay">1</span></div>
+    <div class="row"><span class="label">🚗:</span><span class="val" id="carsCount">0</span></div>
+    <div class="row"><span class="label">🔥:</span><span class="val" id="firesCount">0</span></div>
+    <div class="row"><span class="label">💰:</span><span class="val" id="income">0/с</span></div>
+  </div>
+
+  <div id="timeIndicator">
+    <span class="icon" id="timeIcon">☀️</span>
+    <span class="text"><b id="timeText">День</b><br><span id="weatherText">Ясно</span></span>
+  </div>
+
+  <div id="settingsPanel">
+    <h3>⚙️ Настройки</h3>
+    <h4>🔊 Громкость</h4>
+    <label>🎵 Музыка <span class="val" id="musicVal">40%</span></label>
+    <input type="range" id="musicVol" min="0" max="100" value="40">
+    <label>🔔 Эффекты <span class="val" id="sfxVal">70%</span></label>
+    <input type="range" id="sfxVol" min="0" max="100" value="70">
+  </div>
+
+  <div id="zoom">
+    <button id="zoomIn">+</button>
+    <button id="zoomOut">−</button>
+  </div>
+
+  <div id="ratModeUI">
+    <h2><span>🐀 <span id="ratName">Крыска</span></span><span class="day-badge" id="ratDayBadge">День 1</span></h2>
+    <div class="info">
+      <div>🪙 Деньги: <b id="ratMoney">50</b></div>
+      <div>💼 Работа: <b id="ratJob">Безработная</b></div>
+      <div>🏠 Дом: <b id="ratHome">Палатка</b></div>
+      <div>📦 Груз: <b id="ratCargo">Пусто</b></div>
+      <div>🛹 Транспорт: <b id="ratVehicle">Пешком</b></div>
+    </div>
+    <h3>Потребности</h3>
+    <div class="stat"><div class="label"><span>🍽 Голод</span><span id="hungerVal">100%</span></div><div class="bar"><div class="fill" id="hungerBar" style="width:100%;background:#ff9800"></div></div></div>
+    <div class="stat"><div class="label"><span>⚡ Энергия</span><span id="energyVal">100%</span></div><div class="bar"><div class="fill" id="energyBar" style="width:100%;background:#2196f3"></div></div></div>
+    <div class="stat"><div class="label"><span>😊 Настроение</span><span id="moodVal">100%</span></div><div class="bar"><div class="fill" id="moodBar" style="width:100%;background:#51cf66"></div></div></div>
+    <div class="stat"><div class="label"><span>💧 Жажда</span><span id="thirstVal">100%</span></div><div class="bar"><div class="fill" id="thirstBar" style="width:100%;background:#4dabf7"></div></div></div>
+    <h3>Действия</h3>
+    <button class="actionBtn eat" id="actionEat">🍽 Поесть (-5🪙)</button>
+    <button class="actionBtn" id="actionDrink">💧 Попить (-2🪙)</button>
+    <button class="actionBtn rest" id="actionSleep">😴 Поспать</button>
+    <button class="actionBtn job" id="actionJob">💼 Сменить работу</button>
+    <button class="actionBtn buy" id="actionHouses">🏠 Дома</button>
+    <button class="actionBtn buy" id="actionVehicleShop">🛹 Транспорт</button>
+    <button class="actionBtn" id="actionEnterHome" style="background:linear-gradient(135deg,#90e0ef,#48b0c0);color:#000;">🏠 Войти домой</button>
+    <button class="actionBtn danger" id="actionBackMenu">🚪 В меню</button>
+  </div>
+
+  <div id="ratClock">
+    <div class="time" id="clockTime">08:00</div>
+    <div class="day" id="clockDay">День 1</div>
+  </div>
+
+  <div id="joystick"><div id="joystickStick"></div></div>
+
+  <div id="actionButtonsContainer">
+    <button class="actionMainBtn car" id="btnCar" style="display:none">🚗</button>
+    <button class="actionMainBtn work" id="btnWork" style="display:none">⚡</button>
+    <button class="actionMainBtn talk" id="btnTalk" style="display:none">💬</button>
+    <button class="actionMainBtn jump" id="btnJump">🦘</button>
+    <button class="actionMainBtn stand" id="btnStand">🐀</button>
+    <button class="actionMainBtn horn" id="btnHorn" style="display:none">📢</button>
+  </div>
+  
+  <div id="interactHint">Подойди ближе</div>
+  <button id="shopBtn">🛒</button>
+  <button id="exitCarBtn">🚪 Выйти</button>
+
+  <div id="emergencyBar">
+    <button class="fireBtn" id="callFire">🚒 Пожарные</button>
+    <button class="policeBtn" id="callPolice">🚓 Полиция</button>
+    <button class="medBtn" id="callMedic">🚑 Скорая</button>
+  </div>
+
+  <div id="nearestLabel"></div>
+  <div id="homeArrow"><svg viewBox="0 0 60 60"><polygon points="30,5 50,45 30,35 10,45" fill="#ffd166" stroke="#fff" stroke-width="2"/></svg></div>
+  <div id="deliveryArrow"><svg viewBox="0 0 60 60"><polygon points="30,5 50,45 30,35 10,45" fill="#51cf66" stroke="#fff" stroke-width="2"/></svg></div>
+
+  <div id="jobTaskPanel">
+    <div class="taskTitle">💼 ЗАДАНИЕ</div>
+    <div class="taskText" id="taskText">Задание</div>
+    <div class="taskProgress" id="taskProgress">0 м</div>
+  </div>
+
+  <div id="deliveryTarget"></div>
+
+  <div id="interiorPanel">
+    <h3>🏠 Интерьер</h3>
+    <div id="interiorFurniture"></div>
+    <button class="exitBtn" id="btnExitHome">🚪 Выйти</button>
+  </div>
+
+  <div id="jobModal"><div class="modalBox"><h2>💼 Работа</h2><div id="jobList"></div><button class="closeBtn" id="closeJobModal">Закрыть</button></div></div>
+  <div id="houseModal"><div class="modalBox"><h2>🏠 Дома</h2><div id="houseList"></div><button class="closeBtn" id="closeHouseModal">Закрыть</button></div></div>
+  <div id="shopModal"><div class="modalBox"><h2>🛒 Магазин</h2><div id="shopList"></div><button class="closeBtn" id="closeShopModal">Закрыть</button></div></div>
+  <div id="vehicleModal"><div class="modalBox"><h2>🛹 Транспорт</h2><div id="vehicleList"></div><button class="closeBtn" id="closeVehicleModal">Закрыть</button></div></div>
+  <div id="parkingModal"><div class="modalBox"><h2>🅿️ Машина</h2><div id="parkingList"></div><button class="closeBtn" id="closeParkingModal">Закрыть</button></div></div>
+
+  <div id="levelUpNotif"></div>
+  <div id="sleepOverlay"></div>
+  <div id="sleepText">😴 zZz...</div>
+
+  <div id="toast"></div>
+  <div id="hint">Строй · Живи · Работай</div>
+</div>
+
+<script type="importmap">
+{ "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js" } }
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+
+// ================================================================
+//  АУДИО
+// ================================================================
+const Audio = {
+  ctx: null, sfxGain: null, ratGain: null,
+  musicVol: 0.4, sfxVol: 0.7, ratVol: 0.5,
+  init() {
+    if (this.ctx) return;
+    this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+    this.sfxGain = this.ctx.createGain(); this.sfxGain.gain.value = this.sfxVol;
+    this.sfxGain.connect(this.ctx.destination);
+    this.ratGain = this.ctx.createGain(); this.ratGain.gain.value = this.ratVol;
+    this.ratGain.connect(this.ctx.destination);
+  },
+  setSfxVol(v) { this.sfxVol = v; if (this.sfxGain) this.sfxGain.gain.value = v; },
+  tone(freq, dur, type='sine', vol=0.1) {
+    if (!this.ctx) return;
+    const o = this.ctx.createOscillator(); const g = this.ctx.createGain();
+    o.type = type; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.001, this.ctx.currentTime);
+    g.gain.linearRampToValueAtTime(vol, this.ctx.currentTime + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + dur);
+    o.connect(g); g.connect(this.sfxGain); o.start(); o.stop(this.ctx.currentTime + dur);
+  },
+  build() { this.tone(523, 0.1); setTimeout(() => this.tone(659, 0.15), 80); },
+  delete() { this.tone(300, 0.1, 'sawtooth', 0.06); },
+  error() { this.tone(150, 0.2, 'square', 0.07); },
+  click() { this.tone(660, 0.03, 'sine', 0.03); },
+  coin() { this.tone(880, 0.05, 'sine', 0.05); },
+  bigBuild() { this.tone(392, 0.15); setTimeout(() => this.tone(523, 0.15), 100); setTimeout(() => this.tone(659, 0.15), 200); setTimeout(() => this.tone(784, 0.3), 300); },
+  eat() { this.tone(200, 0.1, 'square', 0.05); },
+  sleep() { this.tone(300, 0.2, 'sine', 0.04); },
+  jump() { this.tone(600, 0.1, 'sine', 0.05); setTimeout(() => this.tone(900, 0.1, 'sine', 0.05), 50); },
+  horn() { this.tone(440, 0.3, 'square', 0.15); setTimeout(() => this.tone(440, 0.3, 'square', 0.15), 100); },
+  siren() { for (let i = 0; i < 6; i++) setTimeout(() => this.tone(i % 2 ? 800 : 600, 0.2, 'sine', 0.1), i * 200); },
+  fire() { this.tone(200, 0.4, 'sawtooth', 0.08); },
+  ratSqueak() {
+    if (!this.ctx) return;
+    const o = this.ctx.createOscillator(); const g = this.ctx.createGain();
+    o.type = 'sine'; o.frequency.value = 900 + Math.random() * 500;
+    g.gain.setValueAtTime(0.001, this.ctx.currentTime);
+    g.gain.linearRampToValueAtTime(0.06, this.ctx.currentTime + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.1);
+    o.connect(g); g.connect(this.ratGain); o.start(); o.stop(this.ctx.currentTime + 0.1);
+  },
+  resume() { if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume(); }
+};
+
+// ================================================================
+//  КОНСТАНТЫ
+// ================================================================
+const RAT_TYPES = [
+  { body: 0x808080, ear: 0xffb6c1 }, { body: 0xf0f0f0, ear: 0xffc0cb },
+  { body: 0x8b5a2b, ear: 0xffb6c1 }, { body: 0x333333, ear: 0xffb6c1 },
+  { body: 0xa08080, ear: 0xffd0dc }, { body: 0xd4a017, ear: 0xffb6c1 }
+];
+const FRIEND_NAMES = ['Пискля', 'Серый', 'Усатик', 'Хвостик', 'Пушистик', 'Шустрик', 'Малыш', 'Ушастик'];
+const CAR_COLORS = [0xe53935, 0x1976d2, 0x388e3c, 0xf57c00, 0x7b1fa2, 0x00796b, 0xc2185b, 0x0288d1, 0xfbc02d, 0x455a64];
+
+const BUILDINGS = {
+  // Дома уровней
+  house: { cost: 50, name: 'Домик', rats: 3, income: 0.5, home: true, level: 1 },
+  house_pool: { cost: 400, name: 'Дом с бассейном', rats: 4, income: 2, home: true, level: 2 },
+  apartment: { cost: 250, name: 'Многоэтажка', rats: 12, income: 3, home: true, level: 2 },
+  apartment_pool: { cost: 700, name: 'Многоэтажка с бассейном', rats: 15, income: 6, home: true, level: 3 },
+  apartment_lux: { cost: 1500, name: 'Люкс-многоэтажка', rats: 20, income: 12, home: true, level: 4 },
+  skyscraper: { cost: 800, name: 'Небоскрёб', rats: 40, income: 12, home: true, level: 5 },
+  skyscraper_pool: { cost: 3000, name: 'Небоскрёб с бассейном', rats: 50, income: 20, home: true, level: 6 },
+  ultratower: { cost: 2000, name: 'Ультра', rats: 120, income: 35, home: true, level: 7 },
+  megatower: { cost: 10000, name: 'Мега', rats: 300, income: 80, mega: true, home: true, level: 8 },
+  pyramid: { cost: 25000, name: 'Пирамида', rats: 600, income: 180, mega: true, home: true, level: 9 },
+  // Больницы
+  clinic: { cost: 200, name: 'Поликлиника', rats: 1, income: 2, hospital: true, jobs: ['Врач'] },
+  hospital: { cost: 350, name: 'Больница', rats: 1, income: 5, hospital: true, jobs: ['Врач'] },
+  hospital_lux: { cost: 1200, name: 'Люкс-госпиталь', rats: 2, income: 15, hospital: true, jobs: ['Хирург'] },
+  police: { cost: 500, name: 'Полиция', rats: 2, income: 3, police: true, jobs: ['Полицейский'] },
+  fire_station: { cost: 600, name: 'Пожарная', rats: 2, income: 3, fire: true, jobs: ['Пожарный'] },
+  // ТЦ
+  mall_small: { cost: 600, name: 'Мини-ТЦ', rats: 2, income: 8, jobs: ['Продавец'] },
+  mall_big: { cost: 1500, name: 'ТЦ', rats: 5, income: 20, jobs: ['Продавец'] },
+  mall_lux: { cost: 4000, name: 'Люкс-ТЦ', rats: 10, income: 60, jobs: ['Продавец'] },
+  // Площадки
+  playground_simple: { cost: 100, name: 'Площадка', happy: 5 },
+  playground_swing: { cost: 250, name: 'Качели', happy: 10 },
+  playground_big: { cost: 600, name: 'Большая площадка', happy: 20 },
+  skatepark: { cost: 400, name: 'Скейт-парк', happy: 15 },
+  ramp: { cost: 120, name: 'Рампа', happy: 8 },
+  // Аэропорт
+  airport: { cost: 20000, name: 'Аэропорт', rats: 15, income: 200, mega: true, level: 10, jobs: ['Пилот', 'Стюардесса'] },
+  heliport: { cost: 3500, name: 'Вертолётная', rats: 3, income: 20, level: 7, jobs: ['Пилот'] },
+  balloon_station: { cost: 1200, name: 'Станция шаров', rats: 5, income: 8, level: 5, jobs: ['Пилот'] },
+  // Фейерверки
+  firework_small: { cost: 80, name: 'Маленький салют', isFirework: true },
+  firework_big: { cost: 250, name: 'Большой салют', isFirework: true },
+  firework_rainbow: { cost: 800, name: 'Радужный фейерверк', isFirework: true },
+  // Заводы
+  megafactory: { cost: 5000, name: 'Мега-завод', rats: 20, income: 150, mega: true, jobs: ['Рабочий'] },
+  sawmill: { cost: 350, name: 'Лесопилка', rats: 2, income: 6, jobs: ['Лесоруб'] },
+  cheesefactory: { cost: 500, name: 'Сырозавод', rats: 3, income: 12, jobs: ['Сыровар'] },
+  steelmill: { cost: 900, name: 'Сталелитейный', rats: 5, income: 25, jobs: ['Сталевар'], fireRisk: true },
+  // Еда
+  cheese: { cost: 100, name: 'Сырная', income: 2, jobs: ['Фермер'] },
+  market: { cost: 150, name: 'Рынок', rats: 1, income: 4, jobs: ['Продавец'] },
+  bank: { cost: 400, name: 'Банк', rats: 3, income: 15, jobs: ['Банкир'] },
+  lab: { cost: 300, name: 'Лаборатория', rats: 2, income: 8, jobs: ['Учёный'], fireRisk: true },
+  // Природа
+  pine: { cost: 20, name: 'Сосна' },
+  park: { cost: 80, name: 'Парк' },
+  fountain: { cost: 120, name: 'Фонтан' },
+  school: { cost: 200, name: 'Школа', rats: 2, jobs: ['Учитель'] },
+  // Транспорт
+  road: { cost: 5, name: 'Дорога', isRoad: true },
+  sidewalk: { cost: 3, name: 'Тротуар', isSidewalk: true },
+  parking: { cost: 30, name: 'Парковка', isParking: true },
+  car: { cost: 50, name: 'Машина', isCar: true },
+  truck: { cost: 120, name: 'Грузовик', isTruck: true },
+  helicopter: { cost: 5000, name: 'Вертолёт', isHeli: true },
+  airplane: { cost: 15000, name: 'Самолёт', isPlane: true }
+};
+
+const JOBS = {
+  'Фермер': { pay: 25, cargo: 'Сыр' },
+  'Сыровар': { pay: 40, cargo: 'Сыр' },
+  'Продавец': { pay: 30, cargo: 'Товар' },
+  'Банкир': { pay: 60, cargo: 'Деньги' },
+  'Учёный': { pay: 55, cargo: 'Реактивы' },
+  'Учитель': { pay: 35, cargo: 'Книги' },
+  'Врач': { pay: 50, cargo: 'Лекарства' },
+  'Хирург': { pay: 80, cargo: 'Инструменты' },
+  'Полицейский': { pay: 45, cargo: 'Документы' },
+  'Пожарный': { pay: 45, cargo: 'Оборудование' },
+  'Лесоруб': { pay: 30, cargo: 'Брёвна' },
+  'Сталевар': { pay: 45, cargo: 'Металл' },
+  'Рабочий': { pay: 50, cargo: 'Детали' },
+  'Пилот': { pay: 100, cargo: 'Пассажиры' },
+  'Стюардесса': { pay: 60, cargo: 'Напитки' }
+};
+
+const HOUSES = [
+  { id: 'tent', name: '🏕 Палатка', price: 50, sleepBonus: 1.3 },
+  { id: 'shack', name: '🛖 Лачуга', price: 150, sleepBonus: 1.5 },
+  { id: 'house', name: '🏠 Домик', price: 350, sleepBonus: 1.7 },
+  { id: 'cottage', name: '🏡 Коттедж', price: 700, sleepBonus: 1.9 },
+  { id: 'mansion', name: '🏰 Особняк', price: 1000, sleepBonus: 2.2 }
+];
+
+const VEHICLES = {
+  skateboard: { name: '🛹 Скейтборд', price: 80, speed: 12, icon: '🛹' },
+  scooter: { name: '🛴 Самокат', price: 100, speed: 14, icon: '🛴' },
+  bicycle: { name: '🚲 Велосипед', price: 150, speed: 16, icon: '🚲' }
+};
+
+const INVENTORY_ITEMS = {
+  cheese: { name: '🧀 Сыр', desc: '+30', price: 5, effect: { hunger: 30 } },
+  water: { name: '💧 Вода', desc: '+40', price: 3, effect: { thirst: 40 } }
+};
+
+// ================================================================
+//  СЦЕНА
+// ================================================================
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x87ceeb);
+const camera = new THREE.PerspectiveCamera(60, innerWidth/innerHeight, 0.1, 1500);
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.domElement.style.touchAction = 'none';
+document.body.appendChild(renderer.domElement);
+renderer.domElement.style.display = 'none';
+
+const ambient = new THREE.AmbientLight(0xffffff, 0.7);
+scene.add(ambient);
+const sun = new THREE.DirectionalLight(0xffffff, 1.2);
+sun.position.set(40, 60, 25); sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.left = -200; sun.shadow.camera.right = 200;
+sun.shadow.camera.top = 200; sun.shadow.camera.bottom = -200;
+scene.add(sun);
+
+const groundMat = new THREE.MeshStandardMaterial({ color: 0x4a7c59 });
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), groundMat);
+ground.rotation.x = -Math.PI/2; ground.receiveShadow = true; scene.add(ground);
+
+const timeState = { gameMinutes: 8 * 60, gameDay: 1 };
+
+// ================================================================
+//  МАТЕРИАЛЫ
+// ================================================================
+const glowMaterials = {
+  houseWindow: new THREE.MeshStandardMaterial({ color: 0xffeb99, emissive: 0xffd166, emissiveIntensity: 0 }),
+  houseWindow2: new THREE.MeshStandardMaterial({ color: 0xffdd88, emissive: 0xffa500, emissiveIntensity: 0 })
+};
+
+const M = {
+  wood: new THREE.MeshStandardMaterial({ color: 0x8b5a2b, roughness: 0.8 }),
+  roof: new THREE.MeshStandardMaterial({ color: 0xc0392b, roughness: 0.7 }),
+  cheese: new THREE.MeshStandardMaterial({ color: 0xffd166, roughness: 0.5 }),
+  tree: new THREE.MeshStandardMaterial({ color: 0x2d6a4f, roughness: 0.9 }),
+  trunk: new THREE.MeshStandardMaterial({ color: 0x5d4037 }),
+  glass: new THREE.MeshStandardMaterial({ color: 0x88ccff, transparent: true, opacity: 0.65, metalness: 0.4, roughness: 0.1 }),
+  stone: new THREE.MeshStandardMaterial({ color: 0x9e9e9e, roughness: 0.9 }),
+  gold: new THREE.MeshStandardMaterial({ color: 0xffd700, metalness: 0.9, roughness: 0.2 }),
+  white: new THREE.MeshStandardMaterial({ color: 0xf5f5f5, roughness: 0.6 }),
+  blue: new THREE.MeshStandardMaterial({ color: 0x1976d2, roughness: 0.5 }),
+  red: new THREE.MeshStandardMaterial({ color: 0xe53935, roughness: 0.6 }),
+  water: new THREE.MeshStandardMaterial({ color: 0x2196f3, transparent: true, opacity: 0.85 }),
+  concrete: new THREE.MeshStandardMaterial({ color: 0xbdbdbd, roughness: 0.85 }),
+  darkMetal: new THREE.MeshStandardMaterial({ color: 0x37474f, metalness: 0.7, roughness: 0.4 }),
+  houseWindow: glowMaterials.houseWindow,
+  houseWindow2: glowMaterials.houseWindow2,
+  road: new THREE.MeshStandardMaterial({ color: 0x333333, roughness: 0.95 }),
+  sidewalk: new THREE.MeshStandardMaterial({ color: 0xa0a0a0, roughness: 0.9 }),
+  parkingLot: new THREE.MeshStandardMaterial({ color: 0x555555, roughness: 0.9 }),
+  roadLine: new THREE.MeshStandardMaterial({ color: 0xffd166, emissive: 0xffd166, emissiveIntensity: 0.5 }),
+  carWindow: new THREE.MeshStandardMaterial({ color: 0x88ccff, metalness: 0.6, roughness: 0.1 }),
+  wheel: new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.9 }),
+  canvasTent: new THREE.MeshStandardMaterial({ color: 0xa87b4a, roughness: 0.95 }),
+  mansionGold: new THREE.MeshStandardMaterial({ color: 0xffd700, metalness: 0.95, roughness: 0.1 }),
+  mansionWhite: new THREE.MeshStandardMaterial({ color: 0xfffaf0, roughness: 0.4 }),
+  fireRed: new THREE.MeshStandardMaterial({ color: 0xff4400, emissive: 0xff2200, emissiveIntensity: 1 }),
+  eyeBlack: new THREE.MeshStandardMaterial({ color: 0x000000 }),
+  eyeWhite: new THREE.MeshStandardMaterial({ color: 0xffffff }),
+  cheekPink: new THREE.MeshStandardMaterial({ color: 0xff9d9d }),
+  balloonRed: new THREE.MeshStandardMaterial({ color: 0xff4444, roughness: 0.5 }),
+  balloonGreen: new THREE.MeshStandardMaterial({ color: 0x44ff44, roughness: 0.5 }),
+  balloonBlue: new THREE.MeshStandardMaterial({ color: 0x4444ff, roughness: 0.5 })
+};
+
+function box(g, w,h,d, mat, x=0,y=0,z=0) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), mat);
+  m.position.set(x,y,z); m.castShadow = m.receiveShadow = true; g.add(m); return m;
+}
+function cyl(g, r1,r2,h, mat, x=0,y=0,z=0, seg=16) {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,seg), mat);
+  m.position.set(x,y,z); m.castShadow = m.receiveShadow = true; g.add(m); return m;
+}
+function sphere(g, r, mat, x=0,y=0,z=0, seg=16) {
+  const m = new THREE.Mesh(new THREE.SphereGeometry(r,seg,seg), mat);
+  m.position.set(x,y,z); m.castShadow = m.receiveShadow = true; g.add(m); return m;
+}
+function cone(g, r,h, mat, x=0,y=0,z=0, seg=8) {
+  const m = new THREE.Mesh(new THREE.ConeGeometry(r,h,seg), mat);
+  m.position.set(x,y,z); m.castShadow = true; g.add(m); return m;
+}
+function attachPointLight(g) {
+  const light = new THREE.PointLight(0xffdd88, 0, 8, 2);
+  light.position.set(0, 2, 0);
+  g.add(light);
+  g.userData.pointLight = light;
+}
+
+// ================================================================
+//  КРЫСКА
+// ================================================================
+function createRatModel(bodyColor, earColor) {
+  const g = new THREE.Group();
+  const bodyMat = new THREE.MeshStandardMaterial({ color: bodyColor, roughness: 0.7 });
+  const earMat = new THREE.MeshStandardMaterial({ color: earColor, roughness: 0.8 });
+  
+  const body = new THREE.Mesh(new THREE.SphereGeometry(0.3, 12, 12), bodyMat);
+  body.scale.set(1, 0.9, 1.4); body.position.set(0, 0.3, 0); body.castShadow = true; g.add(body);
+  
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 12), bodyMat);
+  head.position.set(0, 0.38, 0.4); g.add(head);
+  
+  const snout = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 10), bodyMat);
+  snout.scale.set(0.8, 0.7, 1.2); snout.position.set(0, 0.33, 0.58); g.add(snout);
+  
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.04, 6, 6), M.eyeBlack);
+  nose.position.set(0, 0.35, 0.7); g.add(nose);
+  
+  const e1 = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 10), earMat);
+  e1.position.set(0.16, 0.58, 0.36); e1.scale.set(1, 1.2, 0.4); g.add(e1);
+  const e2 = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 10), earMat);
+  e2.position.set(-0.16, 0.58, 0.36); e2.scale.set(1, 1.2, 0.4); g.add(e2);
+  
+  const eyeW1 = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), M.eyeWhite);
+  eyeW1.position.set(0.1, 0.42, 0.55); g.add(eyeW1);
+  const eyeW2 = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), M.eyeWhite);
+  eyeW2.position.set(-0.1, 0.42, 0.55); g.add(eyeW2);
+  const eyeB1 = new THREE.Mesh(new THREE.SphereGeometry(0.03, 6, 6), M.eyeBlack);
+  eyeB1.position.set(0.1, 0.42, 0.6); g.add(eyeB1);
+  const eyeB2 = new THREE.Mesh(new THREE.SphereGeometry(0.03, 6, 6), M.eyeBlack);
+  eyeB2.position.set(-0.1, 0.42, 0.6); g.add(eyeB2);
+  
+  const ch1 = new THREE.Mesh(new THREE.SphereGeometry(0.06, 6, 6), M.cheekPink);
+  ch1.position.set(0.17, 0.32, 0.5); ch1.scale.set(1, 0.6, 0.3); g.add(ch1);
+  const ch2 = new THREE.Mesh(new THREE.SphereGeometry(0.06, 6, 6), M.cheekPink);
+  ch2.position.set(-0.17, 0.32, 0.5); ch2.scale.set(1, 0.6, 0.3); g.add(ch2);
+  
+  const tail = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.06, 0.8, 8), earMat);
+  tail.rotation.x = Math.PI/2; tail.position.set(0, 0.25, -0.45); g.add(tail);
+  
+  return g;
+}
+
+// ================================================================
+//  МАШИНЫ
+// ================================================================
+function createCar() {
+  const g = new THREE.Group();
+  const color = CAR_COLORS[Math.floor(Math.random() * CAR_COLORS.length)];
+  const carBodyMat = new THREE.MeshStandardMaterial({ color, metalness: 0.5, roughness: 0.3 });
+  box(g, 0.9, 0.5, 1.8, carBodyMat, 0, 0.4, 0);
+  box(g, 0.8, 0.4, 1, carBodyMat, 0, 0.75, 0.1);
+  box(g, 0.02, 0.3, 0.9, M.carWindow, 0.41, 0.75, 0.1);
+  box(g, 0.02, 0.3, 0.9, M.carWindow, -0.41, 0.75, 0.1);
+  box(g, 0.8, 0.3, 0.02, M.carWindow, 0, 0.75, 0.61);
+  for (let x of [-0.5, 0.5]) for (let z of [-0.6, 0.6]) {
+    const w = cyl(g, 0.2, 0.2, 0.1, M.wheel, x, 0.2, z, 12);
+    w.rotation.z = Math.PI / 2;
+  }
+  g.userData.isCar = true;
+  g.userData.vehicleType = 'car';
+  return g;
+}
+
+function createTruck() {
+  const g = new THREE.Group();
+  const color = CAR_COLORS[Math.floor(Math.random() * CAR_COLORS.length)];
+  const bodyMat = new THREE.MeshStandardMaterial({ color, metalness: 0.5, roughness: 0.3 });
+  const trailerMat = new THREE.MeshStandardMaterial({ color: 0xe0e0e0, roughness: 0.7 });
+  box(g, 1.2, 0.9, 1.2, bodyMat, 0, 0.65, 1.2);
+  box(g, 1, 0.5, 0.05, M.carWindow, 0, 1, 1.81);
+  box(g, 1.4, 1.2, 2.5, trailerMat, 0, 0.8, -0.8);
+  for (let x of [-0.7, 0.7]) for (let z of [1, -1.6, -0.8]) {
+    const w = cyl(g, 0.25, 0.25, 0.15, M.wheel, x, 0.25, z, 12);
+    w.rotation.z = Math.PI / 2;
+  }
+  g.userData.isCar = true;
+  g.userData.vehicleType = 'truck';
+  return g;
+}
+
+function createHelicopter() {
+  const g = new THREE.Group();
+  const bodyMat = new THREE.MeshStandardMaterial({ color: 0x1976d2, metalness: 0.6, roughness: 0.3 });
+  const body = new THREE.Mesh(new THREE.SphereGeometry(0.8, 12, 12), bodyMat);
+  body.scale.set(1, 1, 1.5); body.position.y = 1.5; g.add(body);
+  box(g, 0.9, 0.6, 1, M.glass, 0, 1.7, 0.5);
+  cyl(g, 0.1, 0.1, 1.5, bodyMat, 0, 1.5, -1.4, 6).rotation.x = Math.PI/2;
+  const rotor = new THREE.Group();
+  for (let i = 0; i < 4; i++) {
+    const blade = box(rotor, 3, 0.05, 0.15, new THREE.MeshStandardMaterial({color:0x333}), 0, 0, 0);
+    blade.rotation.y = (i / 4) * Math.PI * 2;
+  }
+  rotor.position.y = 2.4;
+  g.add(rotor);
+  g.userData.rotor = rotor;
+  box(g, 0.08, 0.08, 1.5, M.darkMetal, 0.5, 0.7, 0);
+  box(g, 0.08, 0.08, 1.5, M.darkMetal, -0.5, 0.7, 0);
+  g.userData.isHeli = true;
+  return g;
+}
+
+function createAirplane() {
+  const g = new THREE.Group();
+  const bodyMat = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.6, roughness: 0.3 });
+  const fuselage = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 6, 12), bodyMat);
+  fuselage.rotation.x = Math.PI/2; fuselage.position.y = 1.5; g.add(fuselage);
+  const nose = new THREE.Mesh(new THREE.ConeGeometry(0.6, 1, 12), bodyMat);
+  nose.rotation.x = Math.PI/2; nose.position.set(0, 1.5, 3.5); g.add(nose);
+  box(g, 8, 0.15, 1.5, bodyMat, 0, 1.5, 0);
+  box(g, 0.15, 1.5, 1, bodyMat, 0, 2, -2.8);
+  box(g, 2.5, 0.1, 0.8, bodyMat, 0, 1.6, -2.8);
+  box(g, 1, 0.5, 1.2, M.glass, 0, 1.8, 2);
+  cyl(g, 0.4, 0.4, 1.2, M.darkMetal, 1.5, 1.2, 0, 12);
+  cyl(g, 0.4, 0.4, 1.2, M.darkMetal, -1.5, 1.2, 0, 12);
+  g.userData.isPlane = true;
+  return g;
+}
+
+// ================================================================
+//  НОВЫЕ ЗДАНИЯ (дома с бассейнами, аэропорт, шары)
+// ================================================================
+function createHousePool() {
+  const g = new THREE.Group();
+  box(g, 2,1.6,2, M.wood, 0,0.8,0);
+  const r = cone(g, 1.7,1.2, M.roof, 0,2.2,0, 4); r.rotation.y = Math.PI/4;
+  box(g, 0.35,0.35,0.05, M.houseWindow, -0.5,1.0,1.01);
+  box(g, 0.35,0.35,0.05, M.houseWindow2, 0.5,1.0,1.01);
+  cyl(g, 1.3, 1.3, 0.3, M.stone, 2.5, 0.15, 0, 16);
+  cyl(g, 1.1, 1.1, 0.1, M.water, 2.5, 0.32, 0, 16);
+  box(g, 0.5, 0.1, 1, M.wood, 1, 0.15, 1.2);
+  attachPointLight(g);
+  return g;
+}
+
+function createApartmentPool() {
+  const g = new THREE.Group();
+  box(g, 2.5,5,2.5, M.concrete, 0,2.5,0);
+  for (let y = 0.7; y < 5; y += 0.9) for (let x = -0.8; x <= 0.8; x += 0.8) {
+    box(g, 0.5,0.5,0.05, M.houseWindow, x,y,1.26);
+  }
+  cyl(g, 1.5, 1.5, 0.3, M.stone, 0, 5.15, 0, 16);
+  cyl(g, 1.3, 1.3, 0.1, M.water, 0, 5.32, 0, 16);
+  attachPointLight(g);
+  return g;
+}
+
+function createApartmentLux() {
+  const g = new THREE.Group();
+  box(g, 3, 6, 3, new THREE.MeshStandardMaterial({color:0xfffaf0}), 0, 3, 0);
+  for (let y = 1; y < 6; y += 1.2) {
+    box(g, 3.4, 0.1, 3.4, M.gold, 0, y, 0);
+    box(g, 0.8, 0.6, 0.05, M.houseWindow, -0.8, y + 0.4, 1.51);
+    box(g, 0.8, 0.6, 0.05, M.houseWindow, 0.8, y + 0.4, 1.51);
+  }
+  cyl(g, 1.2, 1.2, 0.3, M.gold, 0, 6.15, 0, 12);
+  sphere(g, 0.3, M.gold, 0, 6.6, 0);
+  cyl(g, 0.9, 0.9, 0.3, M.stone, 0, 6.3, 0, 12);
+  cyl(g, 0.75, 0.75, 0.1, M.water, 0, 6.45, 0, 12);
+  attachPointLight(g);
+  return g;
+}
+
+function createSkyscraperPool() {
+  const g = new THREE.Group();
+  box(g, 3,12,3, M.concrete, 0,6,0);
+  for (let y = 1; y < 12; y += 1.2) for (let x = -1.1; x <= 1.1; x += 0.55) {
+    box(g, 0.35,0.6,0.05, M.houseWindow, x,y,1.51);
+  }
+  cyl(g, 1.8, 1.8, 0.4, M.stone, 0, 12.2, 0, 16);
+  cyl(g, 1.5, 1.5, 0.15, M.water, 0, 12.4, 0, 16);
+  cone(g, 0.8,2, M.stone, 0,14,0, 4);
+  cyl(g, 0.05,0.05,2, M.gold, 0,15.5,0, 4);
+  sphere(g, 0.15, M.gold, 0,16.5,0);
+  attachPointLight(g);
+  return g;
+}
+
+function createAirport() {
+  const g = new THREE.Group();
+  box(g, 30, 0.1, 8, new THREE.MeshStandardMaterial({color:0x222222}), 0, 0.05, 0);
+  for (let i = -12; i <= 12; i += 3) box(g, 2, 0.02, 0.3, M.roadLine, i, 0.11, 0);
+  box(g, 8, 3, 4, M.white, -8, 1.5, 6);
+  box(g, 8.5, 0.3, 4.5, M.gold, -8, 3.15, 6);
+  for (let x = -11; x <= -5; x += 1.5) box(g, 1, 1.5, 0.05, M.glass, x, 1.5, 8.01);
+  cyl(g, 0.3, 0.5, 4, M.concrete, -12, 2, 6, 8);
+  cyl(g, 1, 1, 1.2, M.glass, -12, 4.6, 6, 12);
+  cone(g, 1.2, 1, M.red, -12, 5.7, 6, 8);
+  box(g, 6, 2.5, 4, M.darkMetal, 8, 1.25, 6);
+  for (let i = 0; i < 2; i++) {
+    const plane = createAirplane();
+    plane.scale.set(0.3, 0.3, 0.3);
+    plane.position.set(-8 + i * 8, 0.3, 0);
+    plane.rotation.y = Math.PI/2;
+    g.add(plane);
+  }
+  attachPointLight(g);
+  return g;
+}
+
+function createHeliport() {
+  const g = new THREE.Group();
+  cyl(g, 2.5, 2.5, 0.2, M.concrete, 0, 0.1, 0, 16);
+  cyl(g, 1.5, 1.5, 0.05, new THREE.MeshStandardMaterial({color:0xffd166}), 0, 0.22, 0, 16);
+  box(g, 0.3, 0.02, 1, M.white, -0.5, 0.25, 0);
+  box(g, 0.3, 0.02, 1, M.white, 0.5, 0.25, 0);
+  box(g, 0.7, 0.02, 0.2, M.white, 0, 0.25, 0);
+  attachPointLight(g);
+  return g;
+}
+
+function createBalloonStation() {
+  const g = new THREE.Group();
+  cyl(g, 2, 2, 0.2, M.wood, 0, 0.1, 0, 16);
+  for (let i = 0; i < 8; i++) {
+    const a = (i/8) * Math.PI * 2;
+    cyl(g, 0.05, 0.05, 0.6, M.darkMetal, Math.cos(a)*1.9, 0.4, Math.sin(a)*1.9, 4);
+  }
+  const balloonColors = [M.balloonRed, M.balloonGreen, M.balloonBlue];
+  for (let i = 0; i < 3; i++) {
+    const bg = new THREE.Group();
+    const sphere1 = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 12), balloonColors[i]);
+    sphere1.scale.set(1, 1.2, 1);
+    sphere1.position.y = 3 + i * 0.5;
+    bg.add(sphere1);
+    box(bg, 0.5, 0.4, 0.5, M.wood, 0, 1.5 + i * 0.5, 0);
+    for (let j = 0; j < 4; j++) {
+      const a = (j/4) * Math.PI * 2;
+      cyl(bg, 0.02, 0.02, 1, M.darkMetal, Math.cos(a)*0.3, 2 + i*0.5, Math.sin(a)*0.3, 3);
+    }
+    bg.position.set((i - 1) * 1.2, 0, 0);
+    bg.userData.balloon = sphere1;
+    g.add(bg);
+  }
+  attachPointLight(g);
+  return g;
+}
+
+// ================================================================
+//  ОСТАЛЬНЫЕ ФАБРИКИ
+// ================================================================
+function createHouse() {
+  const g = new THREE.Group();
+  box(g, 2,1.6,2, M.wood, 0,0.8,0);
+  const r = cone(g, 1.7,1.2, M.roof, 0,2.2,0, 4); r.rotation.y = Math.PI/4;
+  box(g, 0.35,0.35,0.05, M.houseWindow, -0.5,1.0,1.01);
+  box(g, 0.35,0.35,0.05, M.houseWindow2, 0.5,1.0,1.01);
+  attachPointLight(g);
+  return g;
+}
+function createApartment() {
+  const g = new THREE.Group();
+  box(g, 2.5,4,2.5, M.concrete, 0,2,0);
+  for (let y = 0.7; y < 4; y += 0.9) for (let x = -0.8; x <= 0.8; x += 0.8) {
+    box(g, 0.5,0.5,0.05, M.houseWindow, x,y,1.26);
+  }
+  attachPointLight(g);
+  return g;
+}
+function createSkyscraper() {
+  const g = new THREE.Group();
+  box(g, 3,10,3, M.concrete, 0,5,0);
+  for (let y = 1; y < 10; y += 1.2) for (let x = -1.1; x <= 1.1; x += 0.55) {
+    box(g, 0.35,0.6,0.05, M.houseWindow, x,y,1.51);
+  }
+  cone(g, 0.8,2, M.stone, 0,16,0, 4);
+  attachPointLight(g);
+  return g;
+}
+function createUltraTower() {
+  const g = new THREE.Group();
+  box(g, 4,2,4, M.darkMetal, 0,1,0);
+  box(g, 3,14,3, M.gold, 0,9,0);
+  for (let y = 3; y < 16; y += 1.5) for (let x = -1.2; x <= 1.2; x += 0.6) {
+    box(g, 0.3,0.7,0.05, M.houseWindow, x,y,1.51);
+  }
+  cone(g, 1.2,6, M.darkMetal, 0,23,0, 6);
+  attachPointLight(g);
+  return g;
+}
+function createMegaTower() {
+  const g = new THREE.Group();
+  box(g, 8,4,8, M.darkMetal, 0,2,0);
+  box(g, 6,30,6, new THREE.MeshStandardMaterial({color:0x1a237e, metalness:0.7, roughness:0.2}), 0,19,0);
+  for (let y = 5; y < 34; y += 2) for (let x = -2.4; x <= 2.4; x += 1.2) {
+    box(g, 0.7,1.2,0.05, M.houseWindow, x,y,3.01);
+  }
+  cone(g, 1.8,10, M.darkMetal, 0,45,0, 6);
+  cyl(g, 0.15,0.15,8, M.gold, 0,54,0, 4);
+  sphere(g, 0.5, M.gold, 0,58,0);
+  attachPointLight(g);
+  return g;
+}
+function createPyramid() {
+  const g = new THREE.Group();
+  const pyramid = new THREE.Mesh(new THREE.ConeGeometry(15, 40, 4), M.gold);
+  pyramid.position.y = 20; pyramid.rotation.y = Math.PI / 4; pyramid.castShadow = true;
+  g.add(pyramid);
+  box(g, 30, 1, 30, M.darkMetal, 0, 0.5, 0);
+  attachPointLight(g);
+  return g;
+}
+function createHospital(isLux) {
+  return function() {
+    const g = new THREE.Group();
+    box(g, 3,3,3, isLux ? M.gold : M.white, 0,1.5,0);
+    box(g, 0.8,0.2,0.05, M.red, 0,2.5,1.51);
+    box(g, 0.2,0.8,0.05, M.red, 0,2.5,1.51);
+    for (let x of [-0.7, 0.7]) box(g, 0.4,0.5,0.05, M.houseWindow, x,1.5,1.51);
+    attachPointLight(g);
+    return g;
+  };
+}
+function createPolice() {
+  const g = new THREE.Group();
+  box(g, 3,2.5,3, M.blue, 0,1.25,0);
+  box(g, 0.3, 0.2, 0.3, new THREE.MeshStandardMaterial({color:0xff0000, emissive:0xff0000, emissiveIntensity:1}), -0.4, 2.7, 0);
+  box(g, 0.3, 0.2, 0.3, new THREE.MeshStandardMaterial({color:0x0000ff, emissive:0x0000ff, emissiveIntensity:1}), 0.4, 2.7, 0);
+  attachPointLight(g);
+  return g;
+}
+function createFireStation() {
+  const g = new THREE.Group();
+  box(g, 3.5,2.5,3.5, M.red, 0,1.25,0);
+  box(g, 2, 1.5, 0.1, M.darkMetal, 0, 0.75, 1.76);
+  attachPointLight(g);
+  return g;
+}
+function createMall(size, isLux) {
+  return function() {
+    const g = new THREE.Group();
+    const mainColor = isLux ? 0xffd700 : (size === 'big' ? 0x1976d2 : 0xf5f5f5);
+    const mainMat = new THREE.MeshStandardMaterial({ color: mainColor, roughness: 0.5 });
+    const w = size === 'big' ? 5 : 2.5;
+    const h = size === 'big' ? 4 : 2.5;
+    box(g, w, h, w, mainMat, 0, h/2, 0);
+    box(g, w * 0.8, 0.5, 0.1, M.gold, 0, h + 0.3, w/2);
+    attachPointLight(g);
+    return g;
+  };
+}
+function createPlayground(type) {
+  return function() {
+    const g = new THREE.Group();
+    box(g, 3, 0.1, 3, new THREE.MeshStandardMaterial({color:0xf5e6c8}), 0, 0.05, 0);
+    if (type === 'swing') {
+      box(g, 0.1, 1.5, 0.1, M.darkMetal, -1, 0.75, 0);
+      box(g, 0.1, 1.5, 0.1, M.darkMetal, 1, 0.75, 0);
+      box(g, 2.2, 0.1, 0.1, M.darkMetal, 0, 1.5, 0);
+    } else if (type === 'big') {
+      box(g, 0.1, 2, 0.1, M.darkMetal, -1.2, 1, -1.2);
+      box(g, 0.1, 2, 0.1, M.darkMetal, 1.2, 1, -1.2);
+      box(g, 2.4, 0.1, 0.1, M.darkMetal, 0, 2, -1.2);
+      const slide = box(g, 0.8, 0.05, 2, M.red, 0, 1, 0);
+      slide.rotation.x = -0.5;
+      cyl(g, 1, 1, 0.15, M.blue, 0, 0.15, 1.5, 12);
+    } else {
+      box(g, 1.5, 0.1, 0.3, M.wood, 0, 0.5, 0);
+      box(g, 0.2, 0.5, 0.2, M.darkMetal, 0, 0.25, 0);
+    }
+    return g;
+  };
+}
+function createSkatePark() {
+  const g = new THREE.Group();
+  box(g, 6, 0.1, 6, new THREE.MeshStandardMaterial({color:0x555555}), 0, 0.05, 0);
+  const ramp1 = box(g, 2, 0.1, 2, M.concrete, -1.5, 0.6, -1.5); ramp1.rotation.x = -0.4;
+  const ramp2 = box(g, 2, 0.1, 2, M.concrete, 1.5, 0.6, 1.5); ramp2.rotation.x = 0.4;
+  box(g, 4, 0.1, 0.1, M.darkMetal, 0, 1, 0);
+  return g;
+}
+function createRamp() {
+  const g = new THREE.Group();
+  const ramp = box(g, 1.5, 0.1, 2, M.concrete, 0, 0.7, 0); ramp.rotation.x = -0.4;
+  return g;
+}
+function createCheeseFarm() {
+  const g = new THREE.Group();
+  cyl(g, 1.7,1.7,0.3, M.wood, 0,0.15,0);
+  const dome = new THREE.Mesh(new THREE.CylinderGeometry(1.5,1.5,1.2,16,1,false,0,Math.PI), M.cheese);
+  dome.position.y = 0.9; g.add(dome);
+  attachPointLight(g);
+  return g;
+}
+function createMarket() {
+  const g = new THREE.Group();
+  box(g, 2.5,1.4,2, M.white, 0,0.7,0);
+  for (let i = 0; i < 5; i++) box(g, 0.5,0.05,2.2, i%2 ? M.red : M.white, -1+i*0.5,1.5,0);
+  attachPointLight(g);
+  return g;
+}
+function createBank() {
+  const g = new THREE.Group();
+  box(g, 3,1.8,2.5, M.white, 0,0.9,0);
+  [-1.1,-0.4,0.4,1.1].forEach(x => cyl(g, 0.15,0.15,1.8, M.stone, x,0.9,1.1, 12));
+  attachPointLight(g);
+  return g;
+}
+function createLab() {
+  const g = new THREE.Group();
+  box(g, 2.2,1.8,2.2, M.white, 0,0.9,0);
+  const d = new THREE.Mesh(new THREE.SphereGeometry(1.3,16,12,0,Math.PI*2,0,Math.PI/2), M.glass);
+  d.position.y = 1.8; g.add(d);
+  attachPointLight(g);
+  return g;
+}
+function createPine() {
+  const g = new THREE.Group();
+  cyl(g, 0.2,0.3,1, M.trunk, 0,0.5,0, 8);
+  cone(g, 1.2,1.5, M.tree, 0,1.7,0, 8);
+  return g;
+}
+function createPark() {
+  const g = new THREE.Group();
+  box(g, 3,0.1,3, M.tree, 0,0.05,0);
+  cyl(g, 0.2,0.3,1.2, M.trunk, -0.8,0.7,-0.8, 8);
+  sphere(g, 0.9, M.tree, -0.8,1.8,-0.8);
+  return g;
+}
+function createFountain() {
+  const g = new THREE.Group();
+  cyl(g, 1.5,1.6,0.4, M.stone, 0,0.2,0, 16);
+  cyl(g, 1.3,1.3,0.1, M.water, 0,0.42,0, 16);
+  return g;
+}
+function createSchool() {
+  const g = new THREE.Group();
+  box(g, 2.5,2,2, M.blue, 0,1,0);
+  const r = cone(g, 1.9,0.8, M.red, 0,2.4,0, 4); r.rotation.y = Math.PI/4;
+  attachPointLight(g);
+  return g;
+}
+function createSawmill() {
+  const g = new THREE.Group();
+  box(g, 3,1.8,2.5, M.wood, 0,0.9,0);
+  const r = cone(g, 1.9,1, M.roof, 0,2.3,0, 4); r.rotation.y = Math.PI/4;
+  attachPointLight(g);
+  return g;
+}
+function createCheeseFactory() {
+  const g = new THREE.Group();
+  box(g, 3.5,2.2,2.5, M.white, 0,1.1,0);
+  cyl(g, 0.5,0.5,0.2, M.cheese, 0,2.5,0, 16);
+  attachPointLight(g);
+  return g;
+}
+function createSteelMill() {
+  const g = new THREE.Group();
+  box(g, 4,2.5,3, M.darkMetal, 0,1.25,0);
+  cyl(g, 0.5,0.6,4, M.stone, -1.4,4.5,0, 8);
+  attachPointLight(g);
+  return g;
+}
+function createMegaFactory() {
+  const g = new THREE.Group();
+  box(g, 8, 4, 6, M.darkMetal, 0, 2, 0);
+  for (let x = -2.5; x <= 2.5; x += 1.5) cyl(g, 0.6, 0.8, 8, M.stone, x, 6, -2, 8);
+  attachPointLight(g);
+  return g;
+}
+function createRoad() {
+  const g = new THREE.Group();
+  box(g, 2, 0.1, 2, M.road, 0, 0.05, 0);
+  box(g, 0.15, 0.02, 2, M.roadLine, 0, 0.11, 0);
+  return g;
+}
+function createSidewalk() {
+  const g = new THREE.Group();
+  box(g, 2, 0.12, 2, M.sidewalk, 0, 0.06, 0);
+  return g;
+}
+function createParking() {
+  const g = new THREE.Group();
+  box(g, 3, 0.08, 3, M.parkingLot, 0, 0.04, 0);
+  for (let x = -1; x <= 1; x += 1) box(g, 0.05, 0.02, 3, M.roadLine, x, 0.09, 0);
+  return g;
+}
+
+const FACTORY = {
+  house: createHouse, house_pool: createHousePool,
+  apartment: createApartment, apartment_pool: createApartmentPool, apartment_lux: createApartmentLux,
+  skyscraper: createSkyscraper, skyscraper_pool: createSkyscraperPool,
+  ultratower: createUltraTower, megatower: createMegaTower, pyramid: createPyramid,
+  clinic: createHospital(false), hospital: createHospital(false), hospital_lux: createHospital(true),
+  police: createPolice, fire_station: createFireStation,
+  mall_small: createMall('small', false), mall_big: createMall('big', false), mall_lux: createMall('big', true),
+  playground_simple: createPlayground('simple'), playground_swing: createPlayground('swing'), playground_big: createPlayground('big'),
+  skatepark: createSkatePark, ramp: createRamp,
+  airport: createAirport, heliport: createHeliport, balloon_station: createBalloonStation,
+  megafactory: createMegaFactory, sawmill: createSawmill, cheesefactory: createCheeseFactory, steelmill: createSteelMill,
+  cheese: createCheeseFarm, market: createMarket, bank: createBank, lab: createLab,
+  pine: createPine, park: createPark, fountain: createFountain, school: createSchool,
+  road: createRoad, sidewalk: createSidewalk, parking: createParking,
+  car: createCar, truck: createTruck, helicopter: createHelicopter, airplane: createAirplane
+};
+
+// ДОМА ИГРОКА
+function createTentModel() {
+  const g = new THREE.Group();
+  const tent = new THREE.Mesh(new THREE.ConeGeometry(1.8, 2, 3), M.canvasTent);
+  tent.position.y = 1; tent.rotation.y = Math.PI/6;
+  g.add(tent);
+  attachPointLight(g);
+  return g;
+}
+function createShackModel() {
+  const g = new THREE.Group();
+  box(g, 2, 1.5, 2, M.wood, 0, 0.75, 0);
+  const roof = new THREE.Mesh(new THREE.ConeGeometry(1.7, 1, 4), new THREE.MeshStandardMaterial({color:0x5a4a3a}));
+  roof.position.y = 2; roof.rotation.y = Math.PI/4;
+  g.add(roof);
+  attachPointLight(g);
+  return g;
+}
+function createHouseModel() {
+  const g = new THREE.Group();
+  box(g, 2.2, 1.8, 2.2, M.wood, 0, 0.9, 0);
+  const roof = new THREE.Mesh(new THREE.ConeGeometry(1.9, 1.3, 4), M.roof);
+  roof.position.y = 2.5; roof.rotation.y = Math.PI/4;
+  g.add(roof);
+  attachPointLight(g);
+  return g;
+}
+function createCottageModel() {
+  const g = new THREE.Group();
+  box(g, 3, 2.5, 2.5, M.wood, 0, 1.25, 0);
+  const roof = new THREE.Mesh(new THREE.ConeGeometry(2.3, 1.5, 4), M.roof);
+  roof.position.set(0, 3.3, 0); roof.rotation.y = Math.PI/4;
+  g.add(roof);
+  attachPointLight(g);
+  return g;
+}
+function createMansionModel() {
+  const g = new THREE.Group();
+  box(g, 5, 3.5, 4, M.mansionWhite, 0, 1.75, 0);
+  box(g, 4, 2, 3.5, M.mansionWhite, 0, 4.5, 0);
+  const roof = new THREE.Mesh(new THREE.ConeGeometry(3.5, 2, 4), M.mansionGold);
+  roof.position.set(0, 6.5, 0); roof.rotation.y = Math.PI/4;
+  g.add(roof);
+  attachPointLight(g);
+  return g;
+}
+function createHouseByType(modelType) {
+  switch (modelType) {
+    case 'tent': return createTentModel();
+    case 'shack': return createShackModel();
+    case 'house': return createHouseModel();
+    case 'cottage': return createCottageModel();
+    case 'mansion': return createMansionModel();
+    default: return createTentModel();
+  }
+}
+
+// ================================================================
+//  СОСТОЯНИЕ
+// ================================================================
+let state = null;
+let mode = 'menu';
+let playerRat = null;
+let playerHome = null;
+let ratModeData = null;
+let joystickInput = { x: 0, y: 0 };
+let nearestBuilding = null;
+let nearestNPC = null;
+let nearestCar = null;
+let homeArrow = null;
+let deliveryArrow = null;
+let ghost = null;
+let ratCameraDrag = false;
+
+function newState(sandbox = false) {
+  return {
+    coins: sandbox ? 9999999 : 500,
+    rats: 0, happiness: 0, income: 0, cars: 0, fires: 0,
+    cityLevel: 1, cityXP: 0, cityXPNext: 100,
+    selected: null,
+    buildings: [], roads: [], sidewalks: [], parkingLots: [], carsList: [], ratMeshes: [], firesList: [],
+    incomeAccum: 0, sandbox
+  };
+}
+
+function newRatPlayer(isSurvival) {
+  return {
+    name: isSurvival ? `Беглец-${Math.floor(Math.random()*1000)}` : 'Крыска',
+    money: isSurvival ? 30 : 100,
+    hunger: 80, energy: 100, mood: 70, thirst: 80,
+    job: null, jobBuilding: null,
+    homeData: HOUSES[0], home: 'tent', homePosition: null,
+    position: new THREE.Vector3(0, 0, 0),
+    isSurvival, isSleeping: false,
+    inventory: { cheese: 1, water: 1 },
+    minigameActive: false, dialogActive: false,
+    indoor: false,
+    hasCargo: false, cargoName: null, deliveryActive: false,
+    deliveryTarget: null, deliveryOrigin: null,
+    drivingCar: null,
+    vehicle: null,
+    isJumping: false, jumpTimer: 0,
+    isStanding: false, standTimer: 0
+  };
+}
+
+function $(id) { return document.getElementById(id); }
+
+function updateUI() {
+  if (!state) return;
+  $('coins').textContent = state.sandbox ? '∞' : Math.floor(state.coins).toLocaleString('ru');
+  $('rats').textContent = state.rats.toLocaleString('ru');
+  $('carsCount').textContent = state.cars;
+  $('firesCount').textContent = state.firesList.length;
+  $('income').textContent = state.income.toFixed(1) + '/с';
+  updateLevelUI();
+}
+
+function toast(msg) {
+  const el = $('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.remove('show'), 2000);
+}
+
+function recalcStats() {
+  if (!state) return;
+  let rats = 0, income = 0;
+  state.buildings.forEach(b => {
+    const c = BUILDINGS[b.userData.type];
+    if (!c) return;
+    rats += c.rats || 0;
+    income += c.income || 0;
+  });
+  state.income = income;
+  state.rats = rats;
+  state.happiness = Math.min(100, Math.floor(50 + rats * 0.5));
+  updateUI();
+}
+
+function canMoveTo(pos, radius = 0.4) {
+  if (!state) return true;
+  for (const b of state.buildings) {
+    if (b.position.distanceTo(pos) < 1.4 + radius) return false;
+  }
+  for (const c of state.carsList) {
+    if (ratModeData && ratModeData.drivingCar === c) continue;
+    if (c.position.distanceTo(pos) < 1.2 + radius) return false;
+  }
+  return true;
+}
+
+// УРОВНИ
+function addXP(amount) {
+  if (!state) return;
+  state.cityXP += amount;
+  while (state.cityXP >= state.cityXPNext) {
+    state.cityXP -= state.cityXPNext;
+    state.cityLevel++;
+    state.cityXPNext = Math.floor(state.cityXPNext * 1.5);
+    showLevelUp(state.cityLevel);
+  }
+  updateLevelUI();
+}
+
+function updateLevelUI() {
+  if (!state) return;
+  const lvl = document.getElementById('cityLevel');
+  const xp = document.getElementById('cityXP');
+  const xpNext = document.getElementById('cityXPNext');
+  const bar = document.getElementById('xpBar');
+  const lvlDisp = document.getElementById('levelDisplay');
+  if (lvl) lvl.textContent = state.cityLevel;
+  if (xp) xp.textContent = Math.floor(state.cityXP);
+  if (xpNext) xpNext.textContent = state.cityXPNext;
+  if (bar) bar.style.width = (state.cityXP / state.cityXPNext * 100) + '%';
+  if (lvlDisp) lvlDisp.textContent = state.cityLevel;
+  
+  document.querySelectorAll('.btn[data-type]').forEach(b => {
+    const t = b.dataset.type;
+    const cfg = BUILDINGS[t];
+    if (!cfg) return;
+    const needed = cfg.level || 1;
+    if (state.cityLevel < needed) {
+      b.disabled = true;
+      b.style.opacity = '0.3';
+      b.title = `🔒 Нужен уровень ${needed}`;
+    } else {
+      b.style.opacity = '';
+      b.title = '';
+      if (t !== 'delete') {
+        b.disabled = !state.sandbox && state.coins < cfg.cost;
+      }
+    }
+  });
+}
+
+function showLevelUp(level) {
+  let notif = document.getElementById('levelUpNotif');
+  if (!notif) {
+    notif = document.createElement('div');
+    notif.id = 'levelUpNotif';
+    document.getElementById('game').appendChild(notif);
+  }
+  notif.innerHTML = `🎉 УРОВЕНЬ ${level}!<small>Открыты новые здания</small>`;
+  notif.classList.add('show');
+  Audio.bigBuild();
+  setTimeout(() => notif.classList.remove('show'), 2500);
+}
+
+// ================================================================
+//  СТРОИТЕЛЬСТВО
+// ================================================================
+function placeBuilding(type, x, z) {
+  if (!state) return;
+  const cfg = BUILDINGS[type];
+  if (!cfg) return;
+  
+  const needed = cfg.level || 1;
+  if (state.cityLevel < needed) {
+    toast(`🔒 Нужен уровень ${needed}`);
+    Audio.error();
+    return;
+  }
+  
+  if (cfg.isFirework) {
+    if (!state.sandbox && state.coins < cfg.cost) { toast('❌ Мало монет'); return; }
+    launchFirework(x, z, type);
+    if (!state.sandbox) state.coins -= cfg.cost;
+    addXP(5);
+    updateUI();
+    return;
+  }
+  
+  let cost = cfg.cost;
+  if (!state.sandbox && state.coins < cost) { toast('❌ Мало монет'); return; }
+  
+  if (cfg.isRoad || cfg.isSidewalk || cfg.isParking) {
+    const gx = Math.round(x / 2) * 2;
+    const gz = Math.round(z / 2) * 2;
+    const pos = new THREE.Vector3(gx, 0, gz);
+    const arr = cfg.isRoad ? state.roads : cfg.isSidewalk ? state.sidewalks : state.parkingLots;
+    if (arr.some(r => r.position.distanceTo(pos) < 1)) return;
+    const g = FACTORY[type]();
+    g.position.set(gx, 0, gz);
+    g.userData.type = type;
+    scene.add(g);
+    arr.push(g);
+    if (!state.sandbox) state.coins -= cost;
+    addXP(1);
+    updateUI();
+    return;
+  }
+  
+  if (cfg.isCar || cfg.isTruck) {
+    if (state.roads.length === 0) { toast('❌ Сначала дорогу'); return; }
+    const pos = new THREE.Vector3(x, 0, z);
+    let closest = null, minD = Infinity;
+    state.roads.forEach(r => {
+      const d = r.position.distanceTo(pos);
+      if (d < minD) { minD = d; closest = r; }
+    });
+    if (!closest || minD > 5) { toast('❌ Нужна дорога'); return; }
+    const g = FACTORY[type]();
+    g.position.copy(closest.position);
+    g.userData.type = 'car';
+    g.userData.currentRoad = closest;
+    g.userData.speed = 3;
+    g.userData.direction = Math.random() < 0.5 ? 1 : -1;
+    scene.add(g);
+    state.carsList.push(g);
+    state.cars++;
+    if (!state.sandbox) state.coins -= cost;
+    addXP(Math.floor(cost / 10));
+    updateUI();
+    return;
+  }
+  
+  if (cfg.isHeli || cfg.isPlane) {
+    const pos = new THREE.Vector3(x, 0, z);
+    if (state.buildings.some(b => b.position.distanceTo(pos) < 6)) { toast('❌ Место занято'); return; }
+    const g = FACTORY[type]();
+    g.position.set(x, 0, z);
+    g.userData.type = type === 'helicopter' ? 'heli' : 'plane';
+    g.userData.speed = 5;
+    scene.add(g);
+    state.carsList.push(g);
+    state.cars++;
+    if (!state.sandbox) state.coins -= cost;
+    addXP(Math.floor(cost / 10));
+    updateUI();
+    toast(`✅ ${cfg.name}!`);
+    return;
+  }
+  
+  if (type === 'airport' || type === 'heliport' || type === 'balloon_station') {
+    const pos = new THREE.Vector3(x, 0, z);
+    if (state.buildings.some(b => b.position.distanceTo(pos) < 8)) { toast('❌ Нужно место'); return; }
+    const g = FACTORY[type]();
+    g.position.set(x, 0, z);
+    g.userData.type = type;
+    scene.add(g);
+    state.buildings.push(g);
+    if (!state.sandbox) state.coins -= cost;
+    recalcStats();
+    addXP(Math.floor(cfg.cost / 10));
+    Audio.bigBuild();
+    toast(`✅ ${cfg.name}!`);
+    return;
+  }
+  
+  const pos = new THREE.Vector3(x, 0, z);
+  const occupied = state.buildings.some(b => b.position.distanceTo(pos) < 2.5)
+    || state.roads.some(r => r.position.distanceTo(pos) < 1.5)
+    || state.sidewalks.some(r => r.position.distanceTo(pos) < 1.5)
+    || state.parkingLots.some(r => r.position.distanceTo(pos) < 2);
+  if (occupied) { toast('❌ Занято'); return; }
+  const g = FACTORY[type]();
+  g.position.set(x, 0, z);
+  g.userData.type = type;
+  scene.add(g);
+  state.buildings.push(g);
+  if (!state.sandbox) state.coins -= cost;
+  recalcStats();
+  addXP(Math.floor(cfg.cost / 10));
+  Audio.build();
+  toast(`✅ ${cfg.name}!`);
+}
+
+function deleteObject(obj) {
+  if (!state) return;
+  const t = obj.userData.type;
+  let arr = state.buildings;
+  if (t === 'road') arr = state.roads;
+  else if (t === 'sidewalk') arr = state.sidewalks;
+  else if (t === 'parking') arr = state.parkingLots;
+  else if (t === 'car' || t === 'heli' || t === 'plane') arr = state.carsList;
+  const idx = arr.indexOf(obj);
+  if (idx === -1) return;
+  arr.splice(idx, 1);
+  scene.remove(obj);
+  if (t === 'car' || t === 'heli' || t === 'plane') state.cars--;
+  if (!state.sandbox) state.coins += Math.floor((BUILDINGS[t]?.cost || 50) * 0.3);
+  recalcStats();
+  updateUI();
+  Audio.delete();
+}
+
+function setGhost(type) {
+  if (ghost) { scene.remove(ghost); ghost = null; }
+  if (!type || type === 'delete' || BUILDINGS[type]?.isFirework) return;
+  const g = FACTORY[type]();
+  g.traverse(o => {
+    if (o.isMesh) {
+      o.material = o.material.clone();
+      o.material.transparent = true;
+      o.material.opacity = 0.55;
+      o.userData.origColor = o.material.color.getHex();
+    }
+  });
+  ghost = g;
+  scene.add(ghost);
+}
+
+// ================================================================
+//  ФЕЙЕРВЕРКИ
+// ================================================================
+const activeFireworks = [];
+
+function launchFirework(x, z, type) {
+  const count = type === 'firework_rainbow' ? 30 : (type === 'firework_big' ? 20 : 10);
+  const colors = type === 'firework_rainbow' 
+    ? [0xff0000, 0xff8800, 0xffff00, 0x00ff00, 0x0088ff, 0x8800ff] 
+    : [0xff4444, 0xffd166];
+  
+  for (let i = 0; i < count; i++) {
+    const color = colors[Math.floor(Math.random() * colors.length)];
+    const mat = new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 1 });
+    const particle = new THREE.Mesh(new THREE.SphereGeometry(0.15, 6, 6), mat);
+    particle.position.set(x, 0.5, z);
+    
+    const angle = (i / count) * Math.PI * 2;
+    const speed = 8 + Math.random() * 4;
+    particle.userData.velocity = new THREE.Vector3(
+      Math.cos(angle) * speed * (Math.random() * 0.5 + 0.5),
+      speed * (1.2 + Math.random() * 0.5),
+      Math.sin(angle) * speed * (Math.random() * 0.5 + 0.5)
+    );
+    particle.userData.life = 1.5;
+    particle.userData.maxLife = 1.5;
+    
+    scene.add(particle);
+    activeFireworks.push(particle);
+  }
+  Audio.bigBuild();
+  toast(`🎆 ${BUILDINGS[type].name}!`);
+}
+
+function updateFireworks(dt) {
+  for (let i = activeFireworks.length - 1; i >= 0; i--) {
+    const p = activeFireworks[i];
+    p.userData.life -= dt;
+    if (p.userData.life <= 0) {
+      scene.remove(p);
+      activeFireworks.splice(i, 1);
+      continue;
+    }
+    p.userData.velocity.y -= 9.8 * dt;
+    p.position.x += p.userData.velocity.x * dt;
+    p.position.y += p.userData.velocity.y * dt;
+    p.position.z += p.userData.velocity.z * dt;
+    p.material.opacity = p.userData.life / p.userData.maxLife;
+    p.material.transparent = true;
+    p.scale.setScalar(p.userData.life / p.userData.maxLife);
+  }
+}
+
+// ================================================================
+//  NPC
+// ================================================================
+function spawnRat(center) {
+  const type = RAT_TYPES[Math.floor(Math.random() * RAT_TYPES.length)];
+  const g = createRatModel(type.body, type.ear);
+  g.userData = {
+    currentPos: center.clone(), target: center.clone(),
+    walkTimer: Math.random() * 5,
+    name: FRIEND_NAMES[Math.floor(Math.random() * FRIEND_NAMES.length)],
+    bodyColor: type.body, isNPC: true
+  };
+  g.position.copy(center);
+  scene.add(g);
+  return g;
+}
+
+function syncRats() {
+  if (!state) return;
+  const maxRats = Math.min(state.rats, 60);
+  while (state.ratMeshes.length < maxRats) {
+    const homes = state.buildings.filter(b => BUILDINGS[b.userData.type]?.rats > 0);
+    const center = homes.length ? homes[Math.floor(Math.random()*homes.length)].position : new THREE.Vector3(0,0,0);
+    state.ratMeshes.push(spawnRat(center));
+  }
+  while (state.ratMeshes.length > maxRats) {
+    scene.remove(state.ratMeshes.pop());
+  }
+}
+
+// ================================================================
+//  УМНЫЕ МАШИНЫ
+// ================================================================
+function updateCars(dt) {
+  if (!state) return;
+  state.carsList.forEach(car => {
+    if (ratModeData && ratModeData.drivingCar === car) {
+      const speed = 8;
+      const stickMag = Math.hypot(joystickInput.x, joystickInput.y);
+      if (stickMag > 0.15) {
+        const forwardX = -Math.sin(camAngle);
+        const forwardZ = -Math.cos(camAngle);
+        const rightX = Math.cos(camAngle);
+        const rightZ = -Math.sin(camAngle);
+        let dx = forwardX * -joystickInput.y + rightX * joystickInput.x;
+        let dz = forwardZ * -joystickInput.y + rightZ * joystickInput.x;
+        const len = Math.hypot(dx, dz);
+        if (len > 0.01) {
+          dx /= len; dz /= len;
+          car.position.x += dx * speed * dt * Math.min(1, stickMag);
+          car.position.z += dz * speed * dt * Math.min(1, stickMag);
+          car.rotation.y = Math.atan2(dx, dz);
+        }
+      }
+      if (playerRat) playerRat.position.copy(car.position);
+      return;
+    }
+    
+    if (car.userData.isHeli || car.userData.isPlane) {
+      car.userData.angle = (car.userData.angle || 0) + dt * 0.3;
+      const radius = car.userData.isPlane ? 20 : 12;
+      car.position.x = Math.cos(car.userData.angle) * radius;
+      car.position.z = Math.sin(car.userData.angle) * radius;
+      car.position.y = car.userData.isPlane ? 15 : 8;
+      car.rotation.y = -car.userData.angle + Math.PI/2;
+      if (car.userData.rotor) car.userData.rotor.rotation.y += dt * 20;
+      return;
+    }
+    
+    const stopForPlayer = playerRat && playerRat.position.distanceTo(car.position) < 3;
+    const carAhead = state.carsList.some(other => {
+      if (other === car) return false;
+      return other.position.distanceTo(car.position) < 2 && ratModeData?.drivingCar !== other;
+    });
+    if (stopForPlayer || carAhead) return;
+    
+    if (!car.userData.targetRoad || car.position.distanceTo(car.userData.targetRoad.position) < 0.5) {
+      const neighbors = state.roads.filter(r => {
+        if (r === car.userData.currentRoad) return false;
+        const d = r.position.distanceTo(car.position);
+        return d > 0.5 && d < 4.5;
+      });
+      if (neighbors.length > 0) {
+        const forward = new THREE.Vector3(0, 0, car.userData.direction);
+        forward.applyAxisAngle(new THREE.Vector3(0, 1, 0), car.rotation.y);
+        let bestNeighbor = null, bestScore = -Infinity;
+        neighbors.forEach(n => {
+          const dir = new THREE.Vector3().subVectors(n.position, car.position).normalize();
+          const score = dir.dot(forward);
+          if (score > bestScore) { bestScore = score; bestNeighbor = n; }
+        });
+        if (bestNeighbor && bestScore > 0) {
+          car.userData.targetRoad = bestNeighbor;
+          car.userData.currentRoad = bestNeighbor;
+        } else {
+          car.userData.direction *= -1;
+          car.userData.targetRoad = null;
+        }
+      } else {
+        car.userData.direction *= -1;
+        car.userData.targetRoad = null;
+      }
+    }
+    
+    if (car.userData.targetRoad) {
+      const dx = car.userData.targetRoad.position.x - car.position.x;
+      const dz = car.userData.targetRoad.position.z - car.position.z;
+      const dist = Math.hypot(dx, dz);
+      if (dist > 0.1) {
+        const speed = car.userData.speed;
+        const step = Math.min(speed * dt, dist);
+        car.position.x += (dx / dist) * step;
+        car.position.z += (dz / dist) * step;
+        car.rotation.y = Math.atan2(dx, dz);
+      }
+    }
+  });
+}
+
+// ================================================================
+//  ДЖОЙСТИК
+// ================================================================
+let joystickActive = false;
+let joystickCenter = { x: 0, y: 0 };
+const JOYSTICK_MAX = 55;
+
+function setupJoystick() {
+  const joy = $('joystick');
+  const knob = $('joystickStick');
+  if (!joy || !knob) return;
+  
+  const updateFromEvent = (clientX, clientY) => {
+    let dx = clientX - joystickCenter.x;
+    let dy = clientY - joystickCenter.y;
+    const dist = Math.hypot(dx, dy);
+    if (dist > JOYSTICK_MAX) {
+      dx = (dx / dist) * JOYSTICK_MAX;
+      dy = (dy / dist) * JOYSTICK_MAX;
+    }
+    knob.style.transform = `translate(${dx}px, ${dy}px)`;
+    joystickInput.x = dx / JOYSTICK_MAX;
+    joystickInput.y = dy / JOYSTICK_MAX;
+  };
+  
+  joy.addEventListener('pointerdown', (e) => {
+    e.preventDefault(); e.stopPropagation();
+    const rect = joy.getBoundingClientRect();
+    joystickCenter.x = rect.left + rect.width / 2;
+    joystickCenter.y = rect.top + rect.height / 2;
+    joystickActive = true;
+    joy.setPointerCapture(e.pointerId);
+    updateFromEvent(e.clientX, e.clientY);
+  });
+  joy.addEventListener('pointermove', (e) => {
+    if (!joystickActive) return;
+    e.preventDefault(); e.stopPropagation();
+    updateFromEvent(e.clientX, e.clientY);
+  });
+  const release = () => {
+    joystickActive = false;
+    knob.style.transform = 'translate(0, 0)';
+    joystickInput.x = 0; joystickInput.y = 0;
+  };
+  joy.addEventListener('pointerup', release);
+  joy.addEventListener('pointercancel', release);
+}
+
+// ================================================================
+//  UI ЖИЗНИ
+// ================================================================
+function updateRatModeUI() {
+  if (!ratModeData) return;
+  $('ratName').textContent = ratModeData.name;
+  $('ratMoney').textContent = Math.floor(ratModeData.money);
+  $('ratJob').textContent = ratModeData.job || 'Безработная';
+  $('ratHome').textContent = ratModeData.homeData ? ratModeData.homeData.name : 'Палатка';
+  $('ratCargo').textContent = ratModeData.hasCargo ? ratModeData.cargoName : 'Пусто';
+  $('ratVehicle').textContent = ratModeData.vehicle ? VEHICLES[ratModeData.vehicle].name : 'Пешком';
+  
+  const setBar = (id, valId, val, color) => {
+    $(valId).textContent = Math.round(val) + '%';
+    $(id).style.width = val + '%';
+    $(id).style.background = val < 25 ? '#e53935' : val < 50 ? '#ff9800' : color;
+  };
+  setBar('hungerBar', 'hungerVal', ratModeData.hunger, '#ff9800');
+  setBar('energyBar', 'energyVal', ratModeData.energy, '#2196f3');
+  setBar('moodBar', 'moodVal', ratModeData.mood, '#51cf66');
+  setBar('thirstBar', 'thirstVal', ratModeData.thirst, '#4dabf7');
+}
+
+function updateRatTime(dt) {
+  if (!ratModeData) return;
+  if (ratModeData.isSleeping) {
+    ratModeData.energy = Math.min(100, ratModeData.energy + dt * 15);
+  } else if (!ratModeData.drivingCar) {
+    ratModeData.hunger = Math.max(0, ratModeData.hunger - dt * 0.3);
+    ratModeData.energy = Math.max(0, ratModeData.energy - dt * 0.4);
+    ratModeData.thirst = Math.max(0, ratModeData.thirst - dt * 0.5);
+    ratModeData.mood = Math.max(0, ratModeData.mood - dt * 0.2);
+  }
+  
+  if (ratModeData.isJumping) {
+    ratModeData.jumpTimer -= dt;
+    if (ratModeData.jumpTimer <= 0) {
+      ratModeData.isJumping = false;
+      if (playerRat) playerRat.position.y = 0;
+    }
+  }
+  if (ratModeData.isStanding) {
+    ratModeData.standTimer -= dt;
+    if (ratModeData.standTimer <= 0) ratModeData.isStanding = false;
+  }
+  
+  if (ratModeData.hunger <= 0 && ratModeData.energy <= 0 && ratModeData.mood <= 0) {
+    toast('💀 Крыска погибла');
+    setTimeout(backToMenu, 2000);
+  }
+  updateRatModeUI();
+}
+
+function updateNearest() {
+  if (!ratModeData || !state || !playerRat) return;
+  
+  let bestBuilding = null, bestDist = 3.5;
+  state.buildings.forEach(b => {
+    const d = playerRat.position.distanceTo(b.position);
+    if (d < bestDist) { bestDist = d; bestBuilding = b; }
+  });
+  
+  let bestNPC = null, bestNPCDist = 2.5;
+  state.ratMeshes.forEach(r => {
+    if (!r.userData.isNPC) return;
+    const d = playerRat.position.distanceTo(r.position);
+    if (d < bestNPCDist) { bestNPCDist = d; bestNPC = r; }
+  });
+  
+  let bestCar = null, bestCarDist = 3;
+  if (!ratModeData.drivingCar) {
+    state.carsList.forEach(c => {
+      if (c.userData.isHeli || c.userData.isPlane) return;
+      const d = playerRat.position.distanceTo(c.position);
+      if (d < bestCarDist) { bestCarDist = d; bestCar = c; }
+    });
+  }
+  
+  const btnTalk = $('btnTalk');
+  const btnWork = $('btnWork');
+  const btnCar = $('btnCar');
+  const btnHorn = $('btnHorn');
+  const label = $('nearestLabel');
+  const hint = $('interactHint');
+  
+  btnTalk.style.display = 'none';
+  btnWork.style.display = 'none';
+  btnCar.style.display = 'none';
+  hint.classList.remove('show');
+  label.classList.remove('show');
+  
+  if (ratModeData.drivingCar) {
+    btnHorn.style.display = 'flex';
+  } else {
+    btnHorn.style.display = 'none';
+  }
+  
+  if (bestCar) {
+    btnCar.style.display = 'flex';
+    label.textContent = '🚗 Машина';
+    label.classList.add('show');
+    hint.textContent = '🚗 Сесть';
+    hint.classList.add('show');
+  } else if (bestNPC) {
+    btnTalk.style.display = 'flex';
+    label.textContent = `💬 ${bestNPC.userData.name}`;
+    label.classList.add('show');
+  } else if (bestBuilding) {
+    const cfg = BUILDINGS[bestBuilding.userData.type];
+    if (cfg && (cfg.jobs || cfg.home)) {
+      btnWork.style.display = 'flex';
+      label.textContent = `📍 ${cfg.name}`;
+      label.classList.add('show');
+    }
+  }
+  
+  nearestBuilding = bestBuilding;
+  nearestNPC = bestNPC;
+  nearestCar = bestCar;
+}
+
+// ================================================================
+//  ДОСТАВКА
+// ================================================================
+function startDeliveryJob() {
+  if (!ratModeData.job) { toast('❌ Сначала устройся'); return; }
+  const jobInfo = JOBS[ratModeData.job];
+  if (!jobInfo) return;
+  if (ratModeData.energy < 15) { toast('❌ Устала'); return; }
+  if (ratModeData.deliveryActive) { toast('🚚 Уже доставляешь'); return; }
+  
+  const buildings = state.buildings.filter(b => BUILDINGS[b.userData.type]?.jobs && b.position.distanceTo(playerRat.position) > 20);
+  const fallback = state.buildings.filter(b => b.position.distanceTo(playerRat.position) > 10);
+  const pool = buildings.length > 0 ? buildings : fallback;
+  if (pool.length === 0) { toast('❌ Нет целей'); return; }
+  
+  const target = pool[Math.floor(Math.random() * pool.length)];
+  ratModeData.hasCargo = true;
+  ratModeData.cargoName = jobInfo.cargo;
+  ratModeData.deliveryActive = true;
+  ratModeData.deliveryTarget = target;
+  ratModeData.deliveryOrigin = ratModeData.jobBuilding;
+  
+  $('jobTaskPanel').classList.add('show');
+  $('taskText').innerHTML = `Доставь <b>${jobInfo.cargo}</b>`;
+  $('taskProgress').textContent = `${Math.round(playerRat.position.distanceTo(target.position))} м`;
+  $('deliveryTarget').classList.add('show');
+  deliveryArrow.classList.add('show');
+  
+  ratModeData.energy -= 15;
+  updateRatModeUI();
+}
+
+function updateDeliveryUI() {
+  if (!ratModeData || !ratModeData.deliveryActive || !ratModeData.deliveryTarget) return;
+  const target = ratModeData.deliveryTarget;
+  const dist = playerRat.position.distanceTo(target.position);
+  $('taskProgress').textContent = `${Math.round(dist)} м`;
+  
+  const screenPos = target.position.clone();
+  screenPos.y += 2;
+  screenPos.project(camera);
+  const sx = (screenPos.x * 0.5 + 0.5) * innerWidth;
+  const sy = (-screenPos.y * 0.5 + 0.5) * innerHeight;
+  $('deliveryTarget').style.left = sx + 'px';
+  $('deliveryTarget').style.top = sy + 'px';
+  
+  const dx = target.position.x - playerRat.position.x;
+  const dz = target.position.z - playerRat.position.z;
+  const angleWorld = Math.atan2(dx, dz);
+  const angleScreen = angleWorld - camAngle;
+  deliveryArrow.style.left = (innerWidth / 2 - 35) + 'px';
+  deliveryArrow.style.top = '180px';
+  deliveryArrow.style.transform = `rotate(${angleScreen + Math.PI}rad)`;
+  
+  if (dist < 3) completeDelivery();
+}
+
+function completeDelivery() {
+  if (!ratModeData.deliveryActive) return;
+  const jobInfo = JOBS[ratModeData.job];
+  const dist = ratModeData.deliveryTarget.position.distanceTo(ratModeData.deliveryOrigin.position);
+  const pay = jobInfo.pay + Math.floor(dist * 1.5);
+  
+  ratModeData.money += pay;
+  ratModeData.hasCargo = false;
+  ratModeData.deliveryActive = false;
+  ratModeData.deliveryTarget = null;
+  ratModeData.energy = Math.max(0, ratModeData.energy - 10);
+  ratModeData.hunger = Math.max(0, ratModeData.hunger - 8);
+  ratModeData.thirst = Math.max(0, ratModeData.thirst - 8);
+  ratModeData.mood = Math.min(100, ratModeData.mood + 10);
+  
+  $('deliveryTarget').classList.remove('show');
+  $('jobTaskPanel').classList.remove('show');
+  deliveryArrow.classList.remove('show');
+  
+  Audio.coin();
+  toast(`✅ +${pay}🪙`);
+  updateRatModeUI();
+}
+
+// ================================================================
+//  МАШИНА
+// ================================================================
+function enterCar() {
+  if (!nearestCar) return;
+  ratModeData.drivingCar = nearestCar;
+  playerRat.visible = false;
+  nearestCar.userData.speed = 6;
+  $('btnCar').style.display = 'none';
+  $('btnWork').style.display = 'none';
+  $('btnTalk').style.display = 'none';
+  $('nearestLabel').classList.remove('show');
+  $('interactHint').classList.remove('show');
+  $('exitCarBtn').classList.add('show');
+  $('btnHorn').style.display = 'flex';
+  toast('🚗 В машине!');
+  Audio.click();
+}
+
+function exitCar() {
+  if (!ratModeData.drivingCar) return;
+  const car = ratModeData.drivingCar;
+  playerRat.position.copy(car.position);
+  playerRat.position.x += 2;
+  playerRat.visible = true;
+  car.userData.speed = 3;
+  ratModeData.drivingCar = null;
+  $('exitCarBtn').classList.remove('show');
+  $('btnHorn').style.display = 'none';
+  toast('🚪 Вышел');
+}
+
+function honk() {
+  Audio.horn();
+  state.carsList.forEach(car => {
+    if (car === ratModeData.drivingCar) return;
+    if (car.position.distanceTo(playerRat.position) < 8) {
+      car.userData.speed = 0;
+      setTimeout(() => { car.userData.speed = 3; }, 3000);
+    }
+  });
+  toast('📢 БИИИП!');
+}
+
+// ================================================================
+//  ПРЫЖОК И СТОЙКА
+// ================================================================
+function jump() {
+  if (!playerRat || !ratModeData) return;
+  if (ratModeData.isJumping || ratModeData.drivingCar || ratModeData.indoor) return;
+  ratModeData.isJumping = true;
+  ratModeData.jumpTimer = 0.5;
+  Audio.jump();
+}
+
+function stand() {
+  if (!playerRat || !ratModeData) return;
+  if (ratModeData.isStanding || ratModeData.drivingCar || ratModeData.indoor) return;
+  ratModeData.isStanding = true;
+  ratModeData.standTimer = 3;
+  toast('🐀 На задних лапках!');
+}
+
+// ================================================================
+//  ПОЖАРЫ И БОЛЕЗНИ
+// ================================================================
+let eventTimer = 0;
+function checkRandomEvents(dt) {
+  eventTimer += dt;
+  if (eventTimer < 30) return;
+  eventTimer = 0;
+  
+  if (Math.random() < 0.05 && state.buildings.length > 0) {
+    const fireRiskBuildings = state.buildings.filter(b => BUILDINGS[b.userData.type]?.fireRisk || Math.random() < 0.3);
+    if (fireRiskBuildings.length > 0) {
+      const target = fireRiskBuildings[Math.floor(Math.random() * fireRiskBuildings.length)];
+      if (!state.firesList.some(f => f.building === target)) {
+        const fire = { building: target, position: target.position.clone(), timer: 60 };
+        state.firesList.push(fire);
+        const fireMesh = new THREE.Mesh(new THREE.SphereGeometry(1, 8, 8), M.fireRed);
+        fireMesh.position.copy(target.position);
+        fireMesh.position.y = 3;
+        scene.add(fireMesh);
+        fire.mesh = fireMesh;
+        $('emergencyBar').classList.add('show');
+        Audio.fire();
+        toast('🔥 ПОЖАР! Вызови пожарных!');
+      }
+    }
+  }
+  
+  if (Math.random() < 0.03) {
+    $('emergencyBar').classList.add('show');
+    toast('⚠️ Кто-то заболел! Вызови скорую!');
+  }
+}
+
+function callService(type) {
+  if (!ratModeData) return;
+  const cost = 50;
+  if (ratModeData.money < cost) { toast('❌ Нужно 50🪙'); return; }
+  ratModeData.money -= cost;
+  Audio.siren();
+  
+  if (type === 'fire') {
+    state.firesList.forEach(f => { if (f.mesh) scene.remove(f.mesh); });
+    state.firesList = [];
+    toast('🚒 Пожарные потушили пожар!');
+  } else if (type === 'police') {
+    toast('🚓 Полиция приехала!');
+  } else {
+    toast('🚑 Скорая приехала!');
+  }
+  $('emergencyBar').classList.remove('show');
+  updateUI();
+  updateRatModeUI();
+}
+
+// ================================================================
+//  ДЕЙСТВИЯ
+// ================================================================
+function performTalkAction() {
+  if (!nearestNPC) return;
+  toast(`💬 "${nearestNPC.userData.name}: Привет!"`);
+  ratModeData.mood = Math.min(100, ratModeData.mood + 5);
+  updateRatModeUI();
+}
+
+function performWorkAction() {
+  if (!nearestBuilding || !ratModeData) return;
+  const cfg = BUILDINGS[nearestBuilding.userData.type];
+  if (cfg.home && !cfg.jobs) { enterHome(); return; }
+  if (cfg.jobs) {
+    if (ratModeData.job && cfg.jobs.includes(ratModeData.job)) startDeliveryJob();
+    else showJobModalForBuilding(nearestBuilding);
+  }
+}
+
+function showJobModalForBuilding(building) {
+  const cfg = BUILDINGS[building.userData.type];
+  if (!cfg.jobs) return;
+  const list = $('jobList');
+  list.innerHTML = '';
+  cfg.jobs.forEach(jobTitle => {
+    const jobInfo = JOBS[jobTitle];
+    if (!jobInfo) return;
+    const div = document.createElement('div');
+    div.className = 'jobOption';
+    div.innerHTML = `<div class="title">💼 ${jobTitle}</div>
+      <div class="desc">Груз: ${jobInfo.cargo}</div>
+      <div class="pay">💰 ${jobInfo.pay}🪙</div>`;
+    div.addEventListener('click', () => {
+      ratModeData.job = jobTitle;
+      ratModeData.jobBuilding = building;
+      toast(`✅ ${jobTitle}!`);
+      $('jobModal').classList.remove('show');
+      updateRatModeUI();
+    });
+    list.appendChild(div);
+  });
+  $('jobModal').classList.add('show');
+}
+
+function enterHome() {
+  if (!ratModeData.homeData) { toast('❌ Нет дома'); return; }
+  ratModeData.indoor = true;
+  playerRat.visible = false;
+  $('interiorPanel').classList.add('show');
+  $('ratModeUI').classList.remove('show');
+  $('joystick').classList.remove('show');
+  $('actionButtonsContainer').classList.remove('show');
+  renderInterior();
+}
+
+function exitHome() {
+  ratModeData.indoor = false;
+  playerRat.visible = true;
+  $('interiorPanel').classList.remove('show');
+  $('ratModeUI').classList.add('show');
+  $('joystick').classList.add('show');
+  $('actionButtonsContainer').classList.add('show');
+  if (ratModeData.homePosition) {
+    playerRat.position.copy(ratModeData.homePosition);
+    playerRat.position.x += 2;
+  }
+}
+
+function renderInterior() {
+  const list = $('interiorFurniture');
+  list.innerHTML = '<div style="color:#999;text-align:center;padding:15px;">Пусто</div>';
+}
+
+function ratSleep() {
+  if (!ratModeData.homeData) { toast('❌ Нужен дом'); return; }
+  enterHome();
+  setTimeout(() => {
+    ratModeData.isSleeping = true;
+    $('sleepOverlay').classList.add('show');
+    $('sleepText').classList.add('show');
+    Audio.sleep();
+    setTimeout(() => {
+      const bonus = ratModeData.homeData.sleepBonus;
+      ratModeData.energy = Math.min(100, ratModeData.energy + 60 * bonus);
+      ratModeData.mood = Math.min(100, ratModeData.mood + 10);
+      ratModeData.isSleeping = false;
+      ratModeData.hunger = Math.max(0, ratModeData.hunger - 20);
+      timeState.gameMinutes = 8 * 60;
+      timeState.gameDay++;
+      $('sleepOverlay').classList.remove('show');
+      $('sleepText').classList.remove('show');
+      toast(`☀️ День ${timeState.gameDay}`);
+      exitHome();
+    }, 3000);
+  }, 500);
+}
+
+function ratEat() {
+  if (ratModeData.money < 5) { toast('❌ Нет денег'); return; }
+  ratModeData.money -= 5;
+  ratModeData.hunger = Math.min(100, ratModeData.hunger + 40);
+  Audio.eat();
+  updateRatModeUI();
+}
+function ratDrink() {
+  if (ratModeData.money < 2) { toast('❌ Нет денег'); return; }
+  ratModeData.money -= 2;
+  ratModeData.thirst = Math.min(100, ratModeData.thirst + 50);
+  updateRatModeUI();
+}
+
+function showHouses() {
+  const list = $('houseList');
+  list.innerHTML = '';
+  HOUSES.forEach(h => {
+    const owned = ratModeData.homeData && ratModeData.homeData.id === h.id;
+    const canBuy = ratModeData.money >= h.price && !owned;
+    const div = document.createElement('div');
+    div.className = `house-card ${owned ? 'owned' : ''} ${!canBuy && !owned ? 'disabled' : ''}`;
+    div.innerHTML = `<div class="title">${h.name}</div>
+      <div class="price">${owned ? '✅ Ваш' : h.price + '🪙'}</div>
+      <div class="desc">Сон +${Math.floor((h.sleepBonus - 1) * 100)}%</div>`;
+    if (canBuy) {
+      div.addEventListener('click', () => {
+        ratModeData.money -= h.price;
+        if (playerHome) scene.remove(playerHome);
+        ratModeData.homeData = h;
+        ratModeData.home = h.id;
+        ratModeData.homePosition = new THREE.Vector3(playerRat.position.x + 4, 0, playerRat.position.z + 4);
+        playerHome = createHouseByType(h.id);
+        playerHome.position.copy(ratModeData.homePosition);
+        scene.add(playerHome);
+        toast(`🏠 ${h.name}!`);
+        Audio.bigBuild();
+        updateRatModeUI();
+        showHouses();
+      });
+    }
+    list.appendChild(div);
+  });
+  $('houseModal').classList.add('show');
+}
+
+function showVehicleShop() {
+  const list = $('vehicleList');
+  list.innerHTML = '';
+  Object.entries(VEHICLES).forEach(([key, v]) => {
+    const owned = ratModeData.vehicle === key;
+    const canBuy = ratModeData.money >= v.price && !owned;
+    const div = document.createElement('div');
+    div.className = `house-card ${owned ? 'owned' : ''} ${!canBuy && !owned ? 'disabled' : ''}`;
+    div.innerHTML = `<div class="title">${v.icon} ${v.name}</div>
+      <div class="price">${owned ? '✅ Куплен' : v.price + '🪙'}</div>
+      <div class="desc">Скорость: ${v.speed}</div>`;
+    if (canBuy) {
+      div.addEventListener('click', () => {
+        ratModeData.money -= v.price;
+        ratModeData.vehicle = key;
+        toast(`✅ ${v.name}!`);
+        Audio.coin();
+        updateRatModeUI();
+        showVehicleShop();
+      });
+    }
+    list.appendChild(div);
+  });
+  $('vehicleModal').classList.add('show');
+}
+
+// ================================================================
+//  СТАРТ ИГРЫ
+// ================================================================
+function startRatMode(inMyCity) {
+  if (inMyCity) {
+    const raw = localStorage.getItem('ratcity_save');
+    if (!raw) { toast('❌ Сначала постройте город!'); return; }
+    if (!loadGame()) { toast('❌ Не удалось'); return; }
+    mode = 'rat-my';
+  } else {
+    mode = 'rat-survival';
+    generateRandomCity();
+  }
+  Audio.init(); Audio.resume();
+  $('menu').classList.add('hidden');
+  $('game').classList.add('active');
+  renderer.domElement.style.display = 'block';
+  $('ui').style.display = 'none';
+  $('rightStats').style.display = 'none';
+  $('ratModeUI').classList.add('show');
+  $('ratClock').classList.add('show');
+  $('joystick').classList.add('show');
+  $('shopBtn').classList.add('show');
+  $('actionButtonsContainer').classList.add('show');
+  
+  playerRat = createRatModel(0xffd166, 0xffb6c1);
+  playerRat.position.set(0, 0, 0);
+  scene.add(playerRat);
+  
+  ratModeData = newRatPlayer(mode === 'rat-survival');
+  
+  const homePos = new THREE.Vector3(5, 0, 5);
+  ratModeData.homePosition = homePos;
+  playerHome = createHouseByType('tent');
+  playerHome.position.copy(homePos);
+  scene.add(playerHome);
+  
+  setupJoystick();
+  updateRatModeUI();
+  animate();
+}
+
+function generateRandomCity() {
+  clearGame();
+  state = newState(false);
+  state.coins = 0;
+  
+  const citySize = 100;
+  const roadSpacing = 10;
+  
+  for (let z = -citySize; z <= citySize; z += roadSpacing) {
+    if (Math.random() < 0.5) {
+      for (let x = -citySize; x <= citySize; x += 2) {
+        const pos = new THREE.Vector3(x, 0, z);
+        if (state.roads.some(r => r.position.distanceTo(pos) < 1)) continue;
+        const g = createRoad();
+        g.position.copy(pos);
+        g.userData.type = 'road';
+        scene.add(g);
+        state.roads.push(g);
+      }
+    }
+  }
+  
+  for (let x = -citySize; x <= citySize; x += roadSpacing) {
+    if (Math.random() < 0.5) {
+      for (let z = -citySize; z <= citySize; z += 2) {
+        const pos = new THREE.Vector3(x, 0, z);
+        if (state.roads.some(r => r.position.distanceTo(pos) < 1)) continue;
+        const g = createRoad();
+        g.position.copy(pos);
+        g.userData.type = 'road';
+        scene.add(g);
+        state.roads.push(g);
+      }
+    }
+  }
+  
+  for (let i = 0; i < 5; i++) {
+    const x = Math.round((Math.random() - 0.5) * citySize * 1.5);
+    const z = Math.round((Math.random() - 0.5) * citySize * 1.5);
+    const pos = new THREE.Vector3(x, 0, z);
+    if (state.roads.some(r => r.position.distanceTo(pos) < 3)) continue;
+    const g = createParking();
+    g.position.copy(pos);
+    g.userData.type = 'parking';
+    scene.add(g);
+    state.parkingLots.push(g);
+    for (let j = 0; j < 3; j++) {
+      const car = createCar();
+      car.position.set(x + (j - 1) * 1.2, 0, z);
+      car.userData.type = 'car';
+      car.userData.parked = true;
+      car.userData.speed = 0;
+      scene.add(car);
+      state.carsList.push(car);
+      state.cars++;
+    }
+  }
+  
+  const types = ['house','house_pool','apartment','apartment_pool','clinic','hospital','police','fire_station',
+    'mall_small','mall_big','playground_simple','playground_swing','playground_big','cheese','market','bank','lab','school',
+    'cheesefactory','sawmill','steelmill','park'];
+  let placed = 0, attempts = 0;
+  while (placed < 80 && attempts < 1000) {
+    attempts++;
+    const type = types[Math.floor(Math.random() * types.length)];
+    const x = Math.round((Math.random() - 0.5) * citySize * 2 / 2) * 2;
+    const z = Math.round((Math.random() - 0.5) * citySize * 2 / 2) * 2;
+    const pos = new THREE.Vector3(x, 0, z);
+    if (state.buildings.some(b => b.position.distanceTo(pos) < 4)) continue;
+    if (state.roads.some(r => r.position.distanceTo(pos) < 2.5)) continue;
+    if (state.parkingLots.some(r => r.position.distanceTo(pos) < 4)) continue;
+    try {
+      const g = FACTORY[type]();
+      g.position.set(x, 0, z);
+      g.userData.type = type;
+      scene.add(g);
+      state.buildings.push(g);
+      placed++;
+    } catch(e) {}
+  }
+  
+  for (let i = 0; i < 8 && state.roads.length > 0; i++) {
+    const road = state.roads[Math.floor(Math.random() * state.roads.length)];
+    const isTruck = Math.random() < 0.2;
+    const g = isTruck ? createTruck() : createCar();
+    g.position.copy(road.position);
+    g.userData.type = 'car';
+    g.userData.currentRoad = road;
+    g.userData.speed = 2 + Math.random() * 2;
+    g.userData.direction = Math.random() < 0.5 ? 1 : -1;
+    scene.add(g);
+    state.carsList.push(g);
+    state.cars++;
+  }
+  
+  recalcStats();
+  toast(`🎲 ${placed} зданий, ${state.roads.length} дорог`);
+}
+
+// ================================================================
+//  КАМЕРА
+// ================================================================
+const mouseNDC = new THREE.Vector2();
+const raycaster = new THREE.Raycaster();
+const plane = new THREE.Plane(new THREE.Vector3(0,1,0), 0);
+let camAngle = Math.PI/4, camDist = 15, camHeight = 10;
+let dragging = false, dragStarted = false, lastX = 0, lastY = 0;
+let pointerDownPos = null;
+
+function screenToGround(clientX, clientY) {
+  mouseNDC.x = (clientX / innerWidth) * 2 - 1;
+  mouseNDC.y = -(clientY / innerHeight) * 2 + 1;
+  raycaster.setFromCamera(mouseNDC, camera);
+  const hitPoint = new THREE.Vector3();
+  if (raycaster.ray.intersectPlane(plane, hitPoint)) return hitPoint;
+  return null;
+}
+
+renderer.domElement.addEventListener('pointerdown', (e) => {
+  if (mode === 'rat-my' || mode === 'rat-survival') {
+    ratCameraDrag = true;
+    lastX = e.clientX; lastY = e.clientY;
+    return;
+  }
+  pointerDownPos = { x: e.clientX, y: e.clientY };
+  dragging = true; dragStarted = false;
+  lastX = e.clientX; lastY = e.clientY;
+});
+renderer.domElement.addEventListener('pointermove', (e) => {
+  if (mode === 'rat-my' || mode === 'rat-survival') {
+    if (!ratCameraDrag) return;
+    const dx = e.clientX - lastX;
+    const dy = e.clientY - lastY;
+    camAngle -= dx * 0.005;
+    camHeight = Math.max(3, Math.min(40, camHeight + dy * 0.1));
+    lastX = e.clientX; lastY = e.clientY;
+    return;
+  }
+  if (state && state.selected && ghost) {
+    const p = screenToGround(e.clientX, e.clientY);
+    if (p) {
+      let x = Math.round(p.x), z = Math.round(p.z);
+      const cfg = BUILDINGS[state.selected];
+      if (cfg?.isRoad || cfg?.isSidewalk || cfg?.isParking) {
+        x = Math.round(x / 2) * 2;
+        z = Math.round(z / 2) * 2;
+      }
+      ghost.position.set(x, 0, z);
+      const cost = cfg?.cost || 0;
+      const valid = Math.abs(x) < 180 && Math.abs(z) < 180 && (state.sandbox || state.coins >= cost);
+      ghost.traverse(o => {
+        if (o.isMesh && o.userData.origColor !== undefined) o.material.color.setHex(valid ? o.userData.origColor : 0xff0000);
+      });
+    }
+  }
+  if (!dragging) return;
+  const dx = e.clientX - lastX;
+  const dy = e.clientY - lastY;
+  if (Math.abs(dx) + Math.abs(dy) > 3) dragStarted = true;
+  if (dragStarted) {
+    camAngle -= dx * 0.005;
+    camHeight = Math.max(8, Math.min(150, camHeight + dy * 0.15));
+  }
+  lastX = e.clientX; lastY = e.clientY;
+});
+renderer.domElement.addEventListener('pointerup', (e) => {
+  if (mode === 'rat-my' || mode === 'rat-survival') { ratCameraDrag = false; return; }
+  if (!pointerDownPos) return;
+  const dx = e.clientX - pointerDownPos.x;
+  const dy = e.clientY - pointerDownPos.y;
+  const moved = Math.hypot(dx, dy) > 5;
+  pointerDownPos = null;
+  dragging = false; dragStarted = false;
+  if (moved) return;
+  if (!state || !state.selected || mode !== 'city') return;
+  const p = screenToGround(e.clientX, e.clientY);
+  if (!p) return;
+  if (state.selected === 'delete') {
+    const meshes = [];
+    [...state.buildings, ...state.roads, ...state.sidewalks, ...state.parkingLots, ...state.carsList].forEach(b => b.traverse(o => { if (o.isMesh) meshes.push(o); }));
+    raycaster.setFromCamera(mouseNDC, camera);
+    const hits = raycaster.intersectObjects(meshes, false);
+    if (hits.length) {
+      let obj = hits[0].object;
+      while (obj.parent && !obj.userData.type) obj = obj.parent;
+      if (obj.userData.type) deleteObject(obj);
+    }
+    return;
+  }
+  const x = Math.round(p.x), z = Math.round(p.z);
+  if (Math.abs(x) > 180 || Math.abs(z) > 180) return;
+  placeBuilding(state.selected, x, z);
+});
+addEventListener('pointerup', () => { dragging = false; dragStarted = false; pointerDownPos = null; ratCameraDrag = false; });
+
+document.querySelectorAll('.btn[data-type]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    if (mode !== 'city') return;
+    Audio.resume(); Audio.click();
+    const t = btn.dataset.type;
+    if (state.selected === t) { state.selected = null; btn.classList.remove('active'); setGhost(null); }
+    else {
+      document.querySelectorAll('.btn[data-type]').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.selected = t;
+      setGhost(t);
+    }
+  });
+});
+
+function zoom(f) { camDist = Math.max(8, Math.min(200, camDist * f)); }
+addEventListener('wheel', (e) => {
+  if (!document.getElementById('game').classList.contains('active')) return;
+  e.preventDefault(); zoom(e.deltaY > 0 ? 1.1 : 0.9);
+}, { passive: false });
+$('zoomIn').addEventListener('click', () => zoom(0.8));
+$('zoomOut').addEventListener('click', () => zoom(1.25));
+
+// ================================================================
+//  КНОПКИ
+// ================================================================
+$('btnNewGame').addEventListener('click', () => startGame(false));
+$('btnSandbox').addEventListener('click', () => startGame(true));
+$('btnContinue').addEventListener('click', () => {
+  Audio.init(); Audio.resume();
+  mode = 'city';
+  $('menu').classList.add('hidden');
+  $('game').classList.add('active');
+  $('ui').style.display = 'block';
+  $('rightStats').style.display = 'block';
+  $('ratModeUI').classList.remove('show');
+  $('ratClock').classList.remove('show');
+  $('joystick').classList.remove('show');
+  $('shopBtn').classList.remove('show');
+  $('actionButtonsContainer').classList.remove('show');
+  renderer.domElement.style.display = 'block';
+  if (!loadGame()) startGame(false);
+  animate();
+});
+$('btnRatInMyCity').addEventListener('click', () => startRatMode(true));
+$('btnRatSurvival').addEventListener('click', () => startRatMode(false));
+$('btnSave').addEventListener('click', saveGame);
+$('btnMenu').addEventListener('click', backToMenu);
+$('btnSettings').addEventListener('click', () => { $('settingsPanel').classList.toggle('show'); Audio.click(); });
+
+$('actionEat').addEventListener('click', ratEat);
+$('actionDrink').addEventListener('click', ratDrink);
+$('actionSleep').addEventListener('click', ratSleep);
+$('actionJob').addEventListener('click', () => {
+  if (state && state.buildings.length > 0) {
+    const withJobs = state.buildings.filter(b => BUILDINGS[b.userData.type]?.jobs);
+    if (withJobs.length > 0) showJobModalForBuilding(withJobs[0]);
+  }
+});
+$('actionHouses').addEventListener('click', showHouses);
+$('actionVehicleShop').addEventListener('click', showVehicleShop);
+$('actionEnterHome').addEventListener('click', enterHome);
+$('actionBackMenu').addEventListener('click', backToMenu);
+$('btnTalk').addEventListener('click', performTalkAction);
+$('btnWork').addEventListener('click', performWorkAction);
+$('btnCar').addEventListener('click', enterCar);
+$('btnJump').addEventListener('click', jump);
+$('btnStand').addEventListener('click', stand);
+$('btnHorn').addEventListener('click', honk);
+$('exitCarBtn').addEventListener('click', exitCar);
+$('btnExitHome').addEventListener('click', exitHome);
+$('callFire').addEventListener('click', () => callService('fire'));
+$('callPolice').addEventListener('click', () => callService('police'));
+$('callMedic').addEventListener('click', () => callService('medic'));
+$('closeJobModal').addEventListener('click', () => $('jobModal').classList.remove('show'));
+$('closeHouseModal').addEventListener('click', () => $('houseModal').classList.remove('show'));
+$('closeShopModal').addEventListener('click', () => $('shopModal').classList.remove('show'));
+$('closeVehicleModal').addEventListener('click', () => $('vehicleModal').classList.remove('show'));
+$('closeParkingModal').addEventListener('click', () => $('parkingModal').classList.remove('show'));
+
+$('musicVol').addEventListener('input', (e) => { $('musicVal').textContent = e.target.value + '%'; });
+$('sfxVol').addEventListener('input', (e) => { Audio.setSfxVol(e.target.value / 100); $('sfxVal').textContent = e.target.value + '%'; });
+
+// ================================================================
+//  СОХРАНЕНИЕ
+// ================================================================
+function saveGame() {
+  if (!state) return;
+  const data = {
+    coins: state.coins, sandbox: state.sandbox,
+    cityLevel: state.cityLevel, cityXP: state.cityXP, cityXPNext: state.cityXPNext,
+    buildings: state.buildings.map(b => ({ type: b.userData.type, x: b.position.x, z: b.position.z })),
+    roads: state.roads.map(r => ({ x: r.position.x, z: r.position.z })),
+    timestamp: Date.now()
+  };
+  localStorage.setItem('ratcity_save', JSON.stringify(data));
+  toast('💾 Сохранено!');
+}
+
+function loadGame() {
+  const raw = localStorage.getItem('ratcity_save');
+  if (!raw) return false;
+  try {
+    const data = JSON.parse(raw);
+    clearGame();
+    state = newState(data.sandbox);
+    state.cityLevel = data.cityLevel || 1;
+    state.cityXP = data.cityXP || 0;
+    state.cityXPNext = data.cityXPNext || 100;
+    (data.roads || []).forEach(r => {
+      const g = createRoad(); g.position.set(r.x, 0, r.z); g.userData.type = 'road';
+      scene.add(g); state.roads.push(g);
+    });
+    data.buildings.forEach(b => {
+      if (!FACTORY[b.type]) return;
+      const g = FACTORY[b.type](); g.position.set(b.x, 0, b.z); g.userData.type = b.type;
+      scene.add(g); state.buildings.push(g);
+    });
+    state.coins = data.coins;
+    recalcStats();
+    updateLevelUI();
+    return true;
+  } catch (e) { console.error(e); return false; }
+}
+
+function clearGame() {
+  if (!state) return;
+  [...state.buildings, ...state.roads, ...state.sidewalks, ...state.parkingLots, ...state.carsList, ...state.ratMeshes, ...state.firesList.map(f => f.mesh).filter(Boolean)].forEach(o => scene.remove(o));
+  if (playerRat) { scene.remove(playerRat); playerRat = null; }
+  if (playerHome) { scene.remove(playerHome); playerHome = null; }
+}
+
+function startGame(sandbox = false) {
+  mode = 'city';
+  Audio.init(); Audio.resume(); Audio.click();
+  $('menu').classList.add('hidden');
+  $('game').classList.add('active');
+  $('ui').style.display = 'block';
+  $('rightStats').style.display = 'block';
+  $('ratModeUI').classList.remove('show');
+  $('ratClock').classList.remove('show');
+  $('joystick').classList.remove('show');
+  $('shopBtn').classList.remove('show');
+  $('actionButtonsContainer').classList.remove('show');
+  renderer.domElement.style.display = 'block';
+  state = newState(sandbox);
+  state.cityLevel = 1;
+  state.cityXP = 0;
+  state.cityXPNext = 100;
+  camAngle = Math.PI/4; camDist = 60; camHeight = 45;
+  placeBuilding('house', -4, 0);
+  if (!sandbox) state.coins = 500;
+  recalcStats();
+  updateLevelUI();
+  animate();
+}
+
+function backToMenu() {
+  $('game').classList.remove('active');
+  $('menu').classList.remove('hidden');
+  renderer.domElement.style.display = 'none';
+  clearGame();
+  state = null; playerRat = null; playerHome = null; ratModeData = null;
+  mode = 'menu';
+  $('exitCarBtn').classList.remove('show');
+  $('emergencyBar').classList.remove('show');
+  updateContinueButton();
+}
+
+function updateContinueButton() {
+  const raw = localStorage.getItem('ratcity_save');
+  const btn = $('btnContinue');
+  const ratBtn = $('btnRatInMyCity');
+  if (raw) {
+    btn.disabled = false;
+    ratBtn.disabled = false;
+    try {
+      const d = JSON.parse(raw);
+      $('continueInfo').textContent = `${d.sandbox ? '🏖' : '🎮'} Ур.${d.cityLevel || 1} ${new Date(d.timestamp).toLocaleString('ru')}`;
+    } catch { $('continueInfo').textContent = 'Сохранение найдено'; }
+  } else {
+    btn.disabled = true;
+    ratBtn.disabled = true;
+    $('continueInfo').textContent = 'Нет сохранения';
+  }
+}
+
+updateContinueButton();
+homeArrow = document.getElementById('homeArrow');
+deliveryArrow = document.getElementById('deliveryArrow');
+
+// ================================================================
+//  АНИМАЦИЯ
+// ================================================================
+const clock = new THREE.Clock();
+let t = 0;
+let animId = null;
+
+function animate() {
+  if (animId) cancelAnimationFrame(animId);
+  function loop() {
+    animId = requestAnimationFrame(loop);
+    if (!state) return;
+    const dt = Math.min(clock.getDelta(), 0.1);
+    t += dt;
+    
+    updateRatTime(dt);
+    checkRandomEvents(dt);
+    updateFireworks(dt);
+    
+    // Время
+    timeState.gameMinutes += 10 / 60;
+    if (timeState.gameMinutes >= 24 * 60) { timeState.gameMinutes -= 24 * 60; timeState.gameDay++; }
+    const cycleTime = (timeState.gameMinutes / 60) / 24;
+    const dayFactor = Math.max(0, Math.min(1, (Math.sin(cycleTime * Math.PI * 2 - Math.PI/2) + 1) / 2));
+    sun.intensity = dayFactor * 1.2;
+    const skyColor = dayFactor < 0.3 ? new THREE.Color(0x0a0e2a) : dayFactor < 0.75 ? new THREE.Color(0xff9966).lerp(new THREE.Color(0x87ceeb), dayFactor) : new THREE.Color(0x87ceeb);
+    scene.background.copy(skyColor);
+    ambient.intensity = 0.3 + dayFactor * 0.4;
+    
+    const nightOrRain = 1 - dayFactor;
+    glowMaterials.houseWindow.emissiveIntensity = nightOrRain * 1.2;
+    glowMaterials.houseWindow2.emissiveIntensity = nightOrRain * 1.0;
+    state.buildings.forEach(b => {
+      if (b.userData.pointLight) b.userData.pointLight.intensity = nightOrRain * 0.8;
+    });
+    
+    // Пожары
+    state.firesList.forEach(f => {
+      if (f.mesh) {
+        f.mesh.scale.setScalar(1 + Math.sin(t * 8) * 0.3);
+        f.timer -= dt;
+        if (f.timer <= 0) scene.remove(f.mesh);
+      }
+    });
+    state.firesList = state.firesList.filter(f => f.timer > 0);
+    
+    // Анимация аэропорта
+    state.buildings.forEach(b => {
+      if (b.userData.type === 'airport') {
+        b.children.forEach(child => {
+          if (child.userData.isPlane) {
+            child.position.x += dt * 3;
+            if (child.position.x > 12) child.position.x = -12;
+          }
+        });
+      }
+      if (b.userData.type === 'balloon_station') {
+        b.children.forEach(child => {
+          if (child.userData.balloon) {
+            child.userData.balloon.position.y = 3 + Math.sin(t * 2 + child.position.x) * 0.2;
+          }
+        });
+      }
+    });
+    
+    // Камера
+    if (mode === 'rat-my' || mode === 'rat-survival') {
+      if (playerRat) {
+        const targetX = playerRat.position.x + Math.sin(camAngle) * camDist;
+        const targetZ = playerRat.position.z + Math.cos(camAngle) * camDist;
+        const targetY = playerRat.position.y + camHeight;
+        camera.position.x += (targetX - camera.position.x) * 0.1;
+        camera.position.z += (targetZ - camera.position.z) * 0.1;
+        camera.position.y += (targetY - camera.position.y) * 0.1;
+        camera.lookAt(playerRat.position.x, playerRat.position.y + 0.5, playerRat.position.z);
+      }
+    } else {
+      camera.position.x = Math.sin(camAngle) * camDist;
+      camera.position.z = Math.cos(camAngle) * camDist;
+      camera.position.y = camHeight;
+      camera.lookAt(0,0,0);
+    }
+    
+    // Доход
+    if (mode === 'city' && !state.sandbox) {
+      state.incomeAccum += state.income * dt;
+      if (state.incomeAccum >= 1) {
+        const gain = Math.floor(state.incomeAccum);
+        state.coins += gain;
+        state.incomeAccum -= gain;
+        updateUI();
+      }
+    }
+    
+    // NPC
+    state.ratMeshes.forEach(r => {
+      const u = r.userData;
+      u.walkTimer -= dt;
+      if (u.walkTimer <= 0) {
+        u.walkTimer = 3 + Math.random() * 5;
+        const options = state.buildings.filter(b => b.position.distanceTo(u.currentPos) > 3);
+        if (options.length > 0) {
+          u.target = options[Math.floor(Math.random() * options.length)].position.clone();
+        }
+      }
+      const dx = u.target.x - u.currentPos.x;
+      const dz = u.target.z - u.currentPos.z;
+      const dist = Math.hypot(dx, dz);
+      if (dist > 0.15) {
+        const step = Math.min(2.2 * dt, dist);
+        const newPos = new THREE.Vector3(u.currentPos.x + (dx / dist) * step, 0, u.currentPos.z + (dz / dist) * step);
+        if (canMoveTo(newPos, 0.3)) {
+          u.currentPos.copy(newPos);
+          r.rotation.y = Math.atan2(dx, dz);
+        }
+      }
+      r.position.x = u.currentPos.x;
+      r.position.z = u.currentPos.z;
+    });
+    syncRats();
+    
+    updateCars(dt);
+    
+    // Игрок
+    if (playerRat && ratModeData && (mode === 'rat-my' || mode === 'rat-survival')) {
+      if (!ratModeData.isSleeping && !ratModeData.dialogActive && !ratModeData.indoor && !ratModeData.drivingCar) {
+        let speed = 8;
+        if (ratModeData.vehicle) speed = VEHICLES[ratModeData.vehicle].speed;
+        if (ratModeData.isJumping) speed *= 1.5;
+        
+        const stickMag = Math.hypot(joystickInput.x, joystickInput.y);
+        
+        if (stickMag > 0.15) {
+          const forwardX = -Math.sin(camAngle);
+          const forwardZ = -Math.cos(camAngle);
+          const rightX = Math.cos(camAngle);
+          const rightZ = -Math.sin(camAngle);
+          
+          let dx = forwardX * -joystickInput.y + rightX * joystickInput.x;
+          let dz = forwardZ * -joystickInput.y + rightZ * joystickInput.x;
+          
+          const len = Math.hypot(dx, dz);
+          if (len > 0.01) {
+            dx /= len; dz /= len;
+            const moveAmount = speed * dt * Math.min(1, stickMag);
+            const newPos = new THREE.Vector3(
+              playerRat.position.x + dx * moveAmount,
+              0,
+              playerRat.position.z + dz * moveAmount
+            );
+            newPos.x = Math.max(-180, Math.min(180, newPos.x));
+            newPos.z = Math.max(-180, Math.min(180, newPos.z));
+            
+            if (canMoveTo(newPos, 0.4)) {
+              playerRat.position.x = newPos.x;
+              playerRat.position.z = newPos.z;
+            }
+            
+            playerRat.rotation.y = Math.atan2(dx, dz);
+            
+            if (ratModeData.isJumping) {
+              const jumpProgress = 1 - ratModeData.jumpTimer / 0.5;
+              playerRat.position.y = Math.sin(jumpProgress * Math.PI) * 1.5;
+            } else {
+              playerRat.position.y = Math.abs(Math.sin(t * 12)) * 0.08;
+            }
+            
+            if (ratModeData.isStanding) {
+              playerRat.rotation.x = -1.4;
+            } else {
+              playerRat.rotation.x = 0;
+            }
+          }
+        } else {
+          if (!ratModeData.isJumping) playerRat.position.y = 0;
+          playerRat.rotation.x = ratModeData.isStanding ? -1.4 : 0;
+        }
+        
+        if (ratModeData.deliveryActive) updateDeliveryUI();
+        updateNearest();
+      }
+    }
+    
+    // Стрелка к дому
+    if (homeArrow && ratModeData && ratModeData.homePosition && playerRat && !ratModeData.drivingCar) {
+      const dx = ratModeData.homePosition.x - playerRat.position.x;
+      const dz = ratModeData.homePosition.z - playerRat.position.z;
+      if (Math.hypot(dx, dz) > 3) {
+        homeArrow.classList.add('show');
+        const angle = Math.atan2(dx, -dz) - camAngle;
+        homeArrow.style.left = (innerWidth / 2 - 30) + 'px';
+        homeArrow.style.top = '100px';
+        homeArrow.style.transform = `rotate(${angle + Math.PI}rad)`;
+      } else {
+        homeArrow.classList.remove('show');
+      }
+    }
+    
+    renderer.render(scene, camera);
+  }
+  loop();
+}
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth/innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+document.addEventListener('click', () => Audio.resume(), { once: true });
+</script>
+</body>
+</html>
