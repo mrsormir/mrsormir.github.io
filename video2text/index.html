@@ -144,4 +144,237 @@
       <input type="range" id="width" min="30" max="200" value="100">
     </div>
 
-    <div
+    <div class="control">
+      <label>Набор символов</label>
+      <select id="charset">
+        <option value=" .:-=+*#%@">Градиент</option>
+        <option value=" @#%&*+=-:. ">Классика</option>
+        <option value="█▓▒░ ">Блоки</option>
+        <option value="01">Бинарный</option>
+        <option value=".,:;i1tfLCG08@">Плотный</option>
+      </select>
+    </div>
+
+    <label class="toggle">
+      <input type="checkbox" id="colorMode" checked>
+      🎨 Цветной
+    </label>
+
+    <button class="btn red" id="playBtn" disabled>▶ Пуск</button>
+    <button class="btn purple" id="stopBtn" disabled>⏹ Стоп</button>
+  </div>
+
+  <div class="progress"><div id="bar"></div></div>
+  <div class="status" id="status"></div>
+
+  <div id="output">
+    <div id="ascii">Загрузите видео или включите камеру...</div>
+  </div>
+  <div class="hint">Кнопка «Стоп» останавливает и видео, и камеру. Звук не воспроизводится.</div>
+</div>
+
+<canvas id="canvas" style="display:none"></canvas>
+<video id="video" playsinline muted></video>
+
+<script>
+const fileInput = document.getElementById('file');
+const widthSlider = document.getElementById('width');
+const widthVal = document.getElementById('widthVal');
+const charsetSel = document.getElementById('charset');
+const asciiEl = document.getElementById('ascii');
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+const colorMode = document.getElementById('colorMode');
+const video = document.getElementById('video');
+const playBtn = document.getElementById('playBtn');
+const stopBtn = document.getElementById('stopBtn');
+const camBtn = document.getElementById('camBtn');
+const bar = document.getElementById('bar');
+const statusEl = document.getElementById('status');
+
+let rafId = null;
+let playing = false;
+let mode = null;           // 'video' | 'camera'
+let stream = null;         // MediaStream для камеры
+let videoURL = null;
+
+// ——— Загрузка видео ———
+fileInput.addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+
+  stopAll();
+
+  if (videoURL) URL.revokeObjectURL(videoURL);
+  videoURL = URL.createObjectURL(file);
+  video.srcObject = null;
+  video.src = videoURL;
+  video.loop = false;
+  video.load();
+
+  mode = 'video';
+  video.onloadedmetadata = () => {
+    playBtn.disabled = false;
+    stopBtn.disabled = false;
+    setStatus('Видео готово. Нажмите «Пуск».');
+    asciiEl.textContent = 'Видео готово. Нажмите «Пуск».';
+  };
+});
+
+// ——— Камера ———
+camBtn.addEventListener('click', async () => {
+  stopAll();
+
+  try {
+    setStatus('Запрашиваю доступ к камере...');
+    stream = await navigator.mediaDevices.getUserMedia({
+      video: { width: { ideal: 1280 }, height: { ideal: 720 } },
+      audio: false
+    });
+    video.srcObject = stream;
+    video.loop = false;
+    await video.play();
+
+    mode = 'camera';
+    playing = true;
+    playBtn.disabled = true;
+    stopBtn.disabled = false;
+    camBtn.disabled = true;
+    bar.style.width = '100%';
+    setStatus('Камера работает — показываю ASCII в реальном времени');
+    loop();
+  } catch (err) {
+    setStatus('Не удалось получить камеру: ' + err.message, true);
+  }
+});
+
+// ——— Настройки ———
+widthSlider.addEventListener('input', () => {
+  widthVal.textContent = widthSlider.value;
+});
+
+// ——— Пуск / Стоп ———
+playBtn.addEventListener('click', () => {
+  if (mode !== 'video' || !video.src) return;
+  if (playing) return;
+  playing = true;
+  video.currentTime = 0;
+  video.play().catch(() => {});
+  loop();
+  playBtn.textContent = '▶ Играет';
+});
+
+stopBtn.addEventListener('click', () => {
+  stopAll();
+  setStatus('Остановлено.');
+});
+
+video.addEventListener('ended', () => {
+  if (mode === 'video') {
+    playing = false;
+    playBtn.textContent = '▶ Пуск';
+  }
+});
+
+// ——— Остановка всего ———
+function stopAll() {
+  playing = false;
+  if (rafId) cancelAnimationFrame(rafId);
+  rafId = null;
+
+  if (mode === 'camera' && stream) {
+    stream.getTracks().forEach(t => t.stop());
+    stream = null;
+  }
+
+  video.pause();
+  playBtn.textContent = '▶ Пуск';
+  camBtn.disabled = false;
+
+  if (mode === 'camera') {
+    video.srcObject = null;
+    playBtn.disabled = true;
+    stopBtn.disabled = true;
+    bar.style.width = '0%';
+    mode = null;
+  }
+}
+
+function setStatus(msg, isError = false) {
+  statusEl.textContent = msg;
+  statusEl.className = 'status' + (isError ? ' error' : '');
+}
+
+// ——— Главный цикл рендера ———
+function loop() {
+  if (!playing) return;
+
+  if (video.readyState >= 2 && video.videoWidth > 0) {
+    renderFrame();
+  }
+
+  if (mode === 'video' && video.duration) {
+    bar.style.width = (video.currentTime / video.duration * 100) + '%';
+  }
+
+  rafId = requestAnimationFrame(loop);
+}
+
+function renderFrame() {
+  const targetWidth = parseInt(widthSlider.value, 10);
+  const chars = charsetSel.value;
+  const charAspect = 0.5;
+  const targetHeight = Math.max(1, Math.round(targetWidth * (video.videoHeight / video.videoWidth) * charAspect));
+
+  canvas.width = targetWidth;
+  canvas.height = targetHeight;
+  ctx.drawImage(video, 0, 0, targetWidth, targetHeight);
+  const data = ctx.getImageData(0, 0, targetWidth, targetHeight).data;
+
+  const useColor = colorMode.checked;
+  const fragment = document.createDocumentFragment();
+
+  for (let y = 0; y < targetHeight; y++) {
+    for (let x = 0; x < targetWidth; x++) {
+      const i = (y * targetWidth + x) * 4;
+      const r = data[i], g = data[i+1], b = data[i+2], a = data[i+3];
+
+      if (a < 40) {
+        fragment.appendChild(document.createTextNode(' '));
+        continue;
+      }
+
+      const lum = 0.299*r + 0.587*g + 0.114*b;
+      const idx = Math.min(chars.length - 1, Math.floor((lum / 255) * (chars.length - 1)));
+      const ch = chars[idx];
+
+      const span = document.createElement('span');
+      span.className = 'ch';
+      span.textContent = ch === ' ' ? '\u00A0' : ch;
+      span.style.color = useColor ? `rgb(${r},${g},${b})` : '#06d6a0';
+      fragment.appendChild(span);
+    }
+    fragment.appendChild(document.createTextNode('\n'));
+  }
+
+  asciiEl.innerHTML = '';
+  asciiEl.appendChild(fragment);
+
+  // подгонка шрифта под ширину контейнера
+  const container = document.getElementById('output');
+  const maxW = container.clientWidth - 30;
+  let fs = 10;
+  asciiEl.style.fontSize = fs + 'px';
+  while (targetWidth * fs * 0.6 > maxW && fs > 2) {
+    fs -= 0.5;
+    asciiEl.style.fontSize = fs + 'px';
+  }
+}
+
+// ——— При закрытии вкладки — освобождаем камеру ———
+window.addEventListener('beforeunload', () => {
+  if (stream) stream.getTracks().forEach(t => t.stop());
+});
+</script>
+</body>
+</html>
